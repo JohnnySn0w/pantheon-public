@@ -1,0 +1,50 @@
+╭──────────────────────────────────────────────────╮
+│ >_ OpenAI Codex (v0.147.0)                       │
+│                                                  │
+│ model:       gpt-5.6-sol high   /model to change │
+│ directory:   /tmp/t5806-eq-codex-cwd.RZfrtD      │
+│ permissions: YOLO mode                           │
+╰──────────────────────────────────────────────────╯
+
+  Tip: Use /rename to rename your threads for easier thread resuming.
+
+• You have 2 usage limit resets available. Run /usage to use one.
+
+
+› Improve documentation in @filename
+
+  gpt-5.6-sol high · /tmp/t5806-eq-codex-cwd.RZfrtD
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

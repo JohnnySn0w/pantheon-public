@@ -1,0 +1,44 @@
+.DS_Store
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+.claude/worktrees/
+scratchpad/
+
+# ORG-099 seat-parity: regenerable artifacts from tools/parity_render.py.
+# axes.yaml + carve-outs.yaml are the source-of-truth; the below are output.
+tools/parity_checks/
+tools/parity_report/
+
+# Secrets — never commit credentials (guard for the multi-writer shared repo).
+# Verified 2026-06-24 (pre-share secrets scan): tree + full history clean.
+.env
+*.env
+.env.*
+!.env.example
+# T-4761: the harness deploy templates ship a placeholder-only .env.template
+# (harness/codex/templates/); it is a template, never a credential.
+!harness/**/.env.template
+*.pem
+*.key
+id_rsa
+id_ed25519
+*.p12
+*.pfx
+*_token.txt
+secrets.yaml
+secrets.yml
+credentials.json
+# Obsidian per-user state (the committed app.json is the shared starter; see
+# sop/standard/obsidian-vault-conventions.md)
+.obsidian/*
+!.obsidian/app.json
+
+# Transient test dirs: tools/test_host_control_approval_dbus.py uses
+# tempfile.TemporaryDirectory(dir=REPO_ROOT), so a concurrent `git add -A`
+# can sweep in tmpXXXXXXXX/ (seen 2026-09-27 during a T-4037 smoke).
+/tmp*/

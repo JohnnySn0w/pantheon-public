@@ -1,0 +1,23 @@
+[Unit]
+# T-6356: keeps this seat's ~/pantheon-config current WITHOUT depending on consume or seat state.
+# ORG-106 deep sleep disables the consume/inbox timers and a FAILED consume unit stops pulling, so
+# the clone (what the seat's units, parity axes and recovery watcher run) drifted. This unit is
+# deliberately outside the run-state pause categories (harness_manager_run_state.classify -> None),
+# so a sleeping seat keeps syncing. ff-only and clean-only: it refuses, never resets (dirty
+# tracked files, off-main, rebase in progress, non-ff), and refreshes the ORG-046 manifest pin when
+# repos.yaml moved. Exit 3 (soft) and 4 (refused) self-heal and do not page; the 3rd consecutive
+# bad fire exits 6, which is a failure and wakes Recovery via OnFailure. Installer-owned (persona_installer).
+Description=Pantheon checkout sync: ff-only pantheon-config pull for seat %i
+Documentation=file:///home/%u/pantheon-config/tools/checkout_sync.py
+OnFailure=pantheon-unit-failure-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/pantheon-config
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/pantheon-config/tools/checkout_sync.py --apply --persona %i
+SuccessExitStatus=3 4
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=2min
+Nice=10

@@ -1,0 +1,50 @@
+[2m╭──────────────────────────────────────────────────╮[0m
+[2m│ >_ [0;1mOpenAI Codex[0;2m (v0.147.0)                       │[0m
+[2m│                                                  │[0m
+[2m│ model:       [0mgpt-5.6-sol high[2m   [0m/model to change │
+[2m│ directory:   [0m/tmp/t5806-glyph-codex-cwd.CxcGIc[2m   │[0m
+[2m│ permissions: [0mYOLO mode                           │
+[2m╰──────────────────────────────────────────────────╯[0m
+
+  [1mTip:[0m [3mNew[0m Use [1m/fast[0m to enable our fastest inference with increased plan usage.
+
+[2m• [0mYou have 2 usage limit resets available. Run /usage to use one.
+
+
+[1m›[0m › first line
+  second line
+
+  gpt-5.6-sol high · /tmp/t5806-glyph-codex-cwd.CxcGIc
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

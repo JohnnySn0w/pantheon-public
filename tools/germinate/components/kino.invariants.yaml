@@ -1,0 +1,26 @@
+# kino verify invariant list (T-5966; ORG-080 §2 / §6, ORG-081 D-11).
+#
+# DRAFT: signoff pending, D15 co-authorship with recovery, tracked on T-6582 (the
+# file-freshness collector kind the live health path waits for, K6).
+# Evaluated by kino_handlers.VERIFY through the engine verify leg over the
+# handler's own SIMULATED observation; the evaluator reads nothing from a host.
+# Bound to the contract's legs.verify by invariant_list_id + invariant_list_digest.
+# There is no Health1 emitter (ORG-081 D-11, T-5102); this is the vocabulary it
+# will report. The digest is list_digest() over {id, invariants}; the status
+# fields are not part of it.
+schema: pantheon-invariant-list/v0
+id: org.pantheon.kino/v1
+status: DRAFT
+co_author: recovery
+signoff: pending
+invariants:
+  - id: KI1-service-active
+    check: kino.service is active; an inactive unit is failed
+  - id: KI2-deploy-dir-present
+    check: the deployment copy (/opt/pantheon-pwa) is present; an absent copy is failed
+  - id: KI3-unit-config
+    check: the unit's WorkingDirectory equals the deployment copy and its ExecStart and User are set; each wrong or missing key is failed and named
+  - id: KI4-deployed-current
+    check: the deployed SHA equals the source checkout's HEAD and the deployed tree matches the recorded SHA; an unknown SHA, a lagging deployment or a mismatched tree is degraded and named
+  - id: KI5-attestation-current
+    check: when an attestation is recorded, the current evidence equals it on every evidence key (service, deploy_dir, unit_sha256, working_directory, exec_start, user, environment_sha256); any drifted key is degraded and named; no attestation recorded passes

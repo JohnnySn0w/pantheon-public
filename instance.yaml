@@ -1,0 +1,712 @@
+# ============================================================================
+# ⚠️ REFERENCE-INSTANCE EXAMPLE — REPLACE FOR YOUR INSTANCE.
+# The instance:/roles: blocks below bind the reference instance's roles to
+# accounts and services. They are a worked example of the schema, NOT config to
+# run as-is. A new operator replaces them with their own bindings (same role
+# keys: orchestrator / specialist / recovery). token_ref fields name where a
+# credential FILE lives; here they are placeholders, so set your own paths.
+# ============================================================================
+
+manifest_version: 2
+
+role_membership_projection:
+  schema: pantheon-persona-role-membership-projection/v1
+  source: persona_roles.yaml
+  expected_revision: 4
+  expected_digest: 0000000000000000000000000000000000000000000000000000000000000000
+
+persona_installer:
+  schema: pantheon-persona-install/v1
+  framework:
+    source: pantheon-config
+    revision: runtime
+  paths:
+    repo: pantheon-config
+    unit_dir: .config/systemd/user
+    state_dir: .local/state/pantheon/persona-installer
+  chronicle_export:
+    root: /var/lib/pantheon/chronicle-export
+    group: pantheon-shared
+    ingest_account: agent_secondhead
+  fleet_usage:
+    root: /var/lib/pantheon/fleet-usage
+    group: pantheon-shared
+  mailbox:
+    hub: /home/post-office/mailbox
+    group: pantheon-mailbox
+    probe_peer: orchestrator
+    hub_owner: post-office
+    wake_timer_personas: [orchestrator, codex, archivist]
+    wake_timer_secondary_personas: [artisan, specialist, recovery, mason, watchman]
+  systemd:
+    service_template: tools/systemd/pantheon-persona-consume@.service
+    timer_template: tools/systemd/pantheon-persona-consume@.timer
+  mcp_allowlist_audit:
+    owner_persona: recovery
+    activation: operator-managed
+    authority: tools/mcp_allowlist.yaml
+    service_template: tools/systemd/pantheon-mcp-allowlist-audit.service
+    timer_template: tools/systemd/pantheon-mcp-allowlist-audit.timer
+  codex_seat_timers:
+    owner_persona: recovery
+    personas: [codex]
+  echo_target_prune:
+    owner_persona: orchestrator
+  quota_check:
+    cadence_minutes: 30
+    randomized_delay_seconds: 300
+    service_template: tools/systemd/pantheon-persona-quota@.service
+    timer_template: tools/systemd/pantheon-persona-quota@.timer
+  policy:
+    bundle:
+      - rulebook/
+      - sop/
+      - architecture/adr/
+  security:
+    credential_mode: references-only
+    prohibit_auth_copy: true
+  lifecycle:
+    require_disabled_first_fire: true
+    require_mailbox_send_receive: true
+    require_finite_next_elapse: true
+    require_observed_timed_fire: true
+  provenance:
+    binding_source: instance.yaml
+  codex_telegram_bridge:
+    schema: pantheon-codex-telegram-bridge/v1
+    source:
+      repo: pantheon-config
+      owner_account: codex
+      source_root: /home/codex/pantheon-config
+      subdir: harness/codex
+      revision: 0000000000000000000000000000000000000000
+      paths:
+        - codex_telegram/__init__.py
+        - codex_telegram/active_step.py
+        - codex_telegram/allowlist.py
+        - codex_telegram/appserver_route.py
+        - codex_telegram/codex_hooks.py
+        - codex_telegram/config.py
+        - codex_telegram/dm_batch.py
+        - codex_telegram/keepgoing.py
+        - codex_telegram/persona_orientation.py
+        - codex_telegram/poller.py
+        - codex_telegram/server.py
+        - codex_telegram/standing_instructions.py
+        - codex_telegram/submit_verify.py
+        - run_poller.py
+        - run_server.py
+      sha256:
+        codex_telegram/__init__.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/active_step.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/allowlist.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/appserver_route.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/codex_hooks.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/config.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/dm_batch.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/keepgoing.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/persona_orientation.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/poller.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/server.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/standing_instructions.py: 0000000000000000000000000000000000000000000000000000000000000000
+        codex_telegram/submit_verify.py: 477b4a44261cdeeca6a79f035e4689019c411901cbd74cad7c44647ff0220edc
+        run_poller.py: 0000000000000000000000000000000000000000000000000000000000000000
+        run_server.py: 0000000000000000000000000000000000000000000000000000000000000000
+    unit:
+      name: codex-telegram-poller.service
+    operator_chat_id: 424242424
+    personas:
+      orchestrator:
+        account: claude
+        claude_receiver_topology: runtime-owned
+        predecessor_claude_receiver_topology: systemd-user
+        claude_receiver_unit: agent-telegram.service
+        tmux_session: agent-telegram-bot
+        tmux_pane: "0.0"
+        codex_receiver_unit: codex-telegram-poller.service
+        credential_env: .claude/channels/telegram/.env
+        state_dir: .config/codex-telegram
+        release_root: .local/lib/codex-telegram
+        mcp_name: telegram
+      specialist:
+        account: agent-specialist
+        claude_receiver_topology: runtime-owned
+        claude_receiver_unit: agent-telegram-research.service
+        tmux_session: agent-specialist-bot
+        tmux_pane: "0.0"
+        codex_receiver_unit: codex-telegram-poller.service
+        credential_env: .claude/channels/telegram/.env
+        state_dir: .config/codex-telegram
+        release_root: .local/lib/codex-telegram
+        mcp_name: telegram
+      recovery:
+        account: agent-recovery
+        claude_receiver_topology: runtime-owned
+        claude_receiver_unit: agent-telegram-fallback.service
+        tmux_session: agent-telegram-bot-fallback
+        tmux_pane: "0.0"
+        codex_receiver_unit: codex-telegram-poller.service
+        credential_env: .claude/channels/telegram/.env
+        state_dir: .config/codex-telegram
+        release_root: .local/lib/codex-telegram
+        mcp_name: telegram
+        watchdog_units:
+          - recovery-telegram-child-watchdog.timer
+          - recovery-telegram-child-watchdog.service
+      archivist:
+        account: agent_secondhead
+        claude_receiver_topology: runtime-owned
+        claude_receiver_unit: agent-telegram-agent_secondhead.service
+        tmux_session: agent-telegram-bot-agent_secondhead
+        tmux_pane: "0.0"
+        codex_receiver_unit: codex-telegram-poller.service
+        credential_env: .claude/channels/telegram/.env
+        state_dir: .config/codex-telegram
+        release_root: .local/lib/codex-telegram
+        mcp_name: telegram
+      codex:
+        account: codex
+        topology: codex-only
+        codex_receiver_unit: codex-telegram-poller.service
+        credential_env: .config/codex-telegram/.env
+        state_dir: .config/codex-telegram
+        release_root: .local/lib/codex-telegram
+        mcp_name: telegram
+  codex_standing_instructions:
+    schema: pantheon-codex-standing-instructions/v1
+    personas:
+      orchestrator:
+        source_repo: pantheon-config
+        source: pinned-rules/orchestrator-codex.md
+        source_commit: 0000000000000000000000000000000000000000
+        source_sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        target: .codex/AGENTS.md
+        override_target: .codex/AGENTS.override.md
+        override_must_be_absent: true
+        forbidden_source_paths:
+          - /home/codex/codex-config/AGENTS.md
+        identity: head-engineering-orchestrator
+        canonical_source_of_truth: /home/claude/CLAUDE.md
+      specialist:
+        source_repo: pantheon-config
+        source: pinned-rules/specialist-codex.md
+        source_commit: 0000000000000000000000000000000000000000
+        source_sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        target: .codex/AGENTS.md
+        override_target: .codex/AGENTS.override.md
+        override_must_be_absent: true
+        forbidden_source_paths:
+          - /home/codex/codex-config/AGENTS.md
+        identity: specialist
+        canonical_source_of_truth: /home/agent-specialist/CLAUDE.md
+      recovery:
+        source_repo: pantheon-config
+        source: pinned-rules/recovery-codex.md
+        source_commit: 0000000000000000000000000000000000000000
+        source_sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        target: .codex/AGENTS.md
+        override_target: .codex/AGENTS.override.md
+        override_must_be_absent: true
+        forbidden_source_paths:
+          - /home/codex/codex-config/AGENTS.md
+        identity: head-system-orchestrator
+        canonical_source_of_truth: /home/agent-recovery/CLAUDE.md
+      archivist:
+        source_repo: pantheon-config
+        source: pinned-rules/archivist-codex.md
+        source_commit: 0000000000000000000000000000000000000000
+        source_sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        target: .codex/AGENTS.md
+        override_target: .codex/AGENTS.override.md
+        override_must_be_absent: true
+        forbidden_source_paths:
+          - /home/codex/codex-config/AGENTS.md
+        identity: head-memory-orchestrator
+        canonical_source_of_truth: /home/agent_secondhead/CLAUDE.md
+      codex:
+        source_repo: pantheon-config
+        source: pinned-rules/codex.md
+        source_commit: 0000000000000000000000000000000000000000
+        source_sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        target: .codex/AGENTS.md
+        override_target: .codex/AGENTS.override.md
+        override_must_be_absent: true
+        forbidden_source_paths:
+          - /home/codex/codex-config/AGENTS.md
+        identity: head-auditor
+        canonical_source_of_truth: /home/codex/pantheon-config/pinned-rules/codex.md
+  claude_mcp_servers:
+    schema: pantheon-claude-mcp-servers/v1
+    personas:
+      orchestrator:
+        account: claude
+        scope: user
+        servers:
+          mailbox:
+            type: stdio
+            command: python3
+            args:
+              - /home/claude/pantheon-config/tools/mailbox_mcp.py
+            env: {}
+          pantheon-mcp-codex:
+            type: stdio
+            command: python3
+            args:
+              - /home/claude/.claude/mcp/pantheon-mcp-codex/server.py
+            env: {}
+      specialist:
+        account: agent-specialist
+        scope: user
+        servers:
+          mailbox:
+            type: stdio
+            command: python3
+            args:
+              - /home/agent-specialist/pantheon-config/tools/mailbox_mcp.py
+            env: {}
+      mason:
+        account: agent_sub1
+        scope: user
+        servers:
+          mailbox:
+            type: stdio
+            command: python3
+            args:
+              - /home/agent_sub1/pantheon-config/tools/mailbox_mcp.py
+            env: {}
+      artisan:
+        account: agent_sub2
+        scope: user
+        servers:
+          mailbox:
+            type: stdio
+            command: python3
+            args:
+              - /home/agent_sub2/pantheon-config/tools/mailbox_mcp.py
+            env: {}
+      archivist:
+        account: agent_secondhead
+        scope: user
+        servers:
+          mailbox:
+            type: stdio
+            command: python3
+            args:
+              - /home/agent_secondhead/pantheon-config/tools/mailbox_mcp.py
+            env: {}
+
+harness_runtime:
+  schema: pantheon-harness-runtime/v1
+  controller:
+    tmux:
+      session: "pantheon-{persona}"
+      window: harness
+      pane: "0"
+    quota:
+      weekly_remaining_percent: 5
+  harnesses:
+    claude:
+      default_profile: interactive-subscription
+      profiles:
+        interactive-subscription:
+          executable: "{account_home}/.npm-global/bin/claude"
+          mode: interactive
+          meter: subscription
+          quota_source: statusline
+        openrouter-api:
+          executable: "{account_home}/.npm-global/bin/claude"
+          mode: interactive
+          meter: api
+          quota_source: provider-api
+        batch-sdk:
+          executable: "{account_home}/.npm-global/bin/claude"
+          mode: batch
+          meter: sdk-credit
+          quota_source: unavailable
+    codex:
+      default_profile: interactive-chatgpt
+      profiles:
+        interactive-chatgpt:
+          executable: /usr/bin/codex
+          mode: interactive
+          meter: subscription
+          quota_source: app-server
+          model: gpt-5.6-sol
+    hermes:
+      default_profile: deepseek-direct
+      profiles:
+        deepseek-direct:
+          executable: /opt/pantheon/hermes-agent/v0.22.2/bin/hermes
+          mode: interactive
+          meter: api
+          quota_source: provider-api
+  roles:
+    head-engineering-orchestrator:
+      fallbacks:
+        - codex/interactive-chatgpt
+      tmux:
+        session: agent-telegram-bot
+      post_start:
+        - command: ["{account_home}/pantheon-config/tools/arm_pane_log.sh", "{tmux_target}", "{persona}"]
+        - command: ["{account_home}/pantheon-config/tools/telegram_poller_409_patch.sh", "{account_home}"]
+        - command: ["{account_home}/pantheon-config/tools/recovery_boot_kick.sh", "{tmux_target}", "{persona}"]
+          background: true
+      claude:
+        profile: interactive-subscription
+        model: claude-fable-5-2
+        executable: /opt/pantheon/claude/claude/current/claude.exe
+        native:
+          permission_mode: bypassPermissions
+          channels: plugin:telegram@claude-plugins-official
+          effort: medium
+      codex:
+        profile: interactive-chatgpt
+        model: gpt-5.6-sol
+        permission_posture: full-auto
+        execution_boundary: unrestricted
+        mailbox_writable_roots:
+          - kind: bound-mailbox
+          - kind: persona-mailbox
+            persona: codex
+        native:
+          config_overrides:
+            model_reasoning_effort: high
+    specialist:
+      fallbacks:
+        - codex/interactive-chatgpt
+      tmux:
+        session: agent-specialist-bot
+      post_start:
+        - command: ["{account_home}/pantheon-config/tools/arm_pane_log.sh", "{tmux_target}", "{persona}"]
+        - command: ["{account_home}/pantheon-config/tools/telegram_poller_409_patch.sh", "{account_home}"]
+        - command: ["{account_home}/pantheon-config/tools/recovery_boot_kick.sh", "{tmux_target}", "{persona}"]
+          background: true
+      claude:
+        profile: interactive-subscription
+        model: claude-opus-5-5
+        executable: /opt/pantheon/claude/agent-specialist/current/claude.exe
+        native:
+          permission_mode: bypassPermissions
+          channels: plugin:telegram@claude-plugins-official
+          effort: medium
+      codex:
+        profile: interactive-chatgpt
+        model: gpt-5.6-sol
+        native:
+          sandbox: danger-full-access
+          config_overrides:
+            approval_policy: never
+            model_reasoning_effort: high
+    head-system-orchestrator:
+      fallbacks:
+        - codex/interactive-chatgpt
+      tmux:
+        session: agent-telegram-bot-fallback
+      post_start:
+        - command: ["{account_home}/pantheon-config/tools/arm_pane_log.sh", "{tmux_target}", "{persona}"]
+        - command: ["{account_home}/pantheon-config/tools/telegram_poller_409_patch.sh", "{account_home}"]
+        - command: ["{account_home}/pantheon-config/tools/recovery_boot_kick.sh", "{tmux_target}", "{persona}"]
+          background: true
+      claude:
+        profile: interactive-subscription
+        model: claude-opus-5-5
+        executable: /opt/pantheon/claude/agent-recovery/current/claude.exe
+        native:
+          permission_mode: bypassPermissions
+          channels: plugin:telegram@claude-plugins-official
+          effort: medium
+      codex:
+        profile: interactive-chatgpt
+        native:
+          sandbox: danger-full-access
+          config_overrides:
+            approval_policy: never
+    peer-daemon-codex:
+      codex:
+        profile: interactive-chatgpt
+        native:
+          sandbox: danger-full-access
+          config_overrides:
+            approval_policy: never
+    engineering-orchestrator-1:
+      fallbacks:
+        - codex/interactive-chatgpt
+      tmux:
+        session: agent_sub1-main
+      post_start:
+        - command: ["{account_home}/pantheon-config/tools/arm_pane_log.sh", "{tmux_target}", "{persona}"]
+        - command: ["{account_home}/pantheon-config/tools/recovery_boot_kick.sh", "{tmux_target}", "{persona}"]
+          background: true
+      claude:
+        profile: interactive-subscription
+        model: claude-opus-5-5
+        executable: /opt/pantheon/claude/agent_sub1/current/claude.exe
+        native:
+          permission_mode: bypassPermissions
+          effort: medium
+      codex:
+        profile: interactive-chatgpt
+        model: gpt-5.6-sol
+        native:
+          sandbox: danger-full-access
+          config_overrides:
+            approval_policy: never
+            model_reasoning_effort: high
+    engineering-orchestrator-2:
+      fallbacks:
+        - codex/interactive-chatgpt
+      tmux:
+        session: agent_sub2-main
+      post_start:
+        - command: ["{account_home}/pantheon-config/tools/arm_pane_log.sh", "{tmux_target}", "{persona}"]
+        - command: ["{account_home}/pantheon-config/tools/recovery_boot_kick.sh", "{tmux_target}", "{persona}"]
+          background: true
+      claude:
+        profile: interactive-subscription
+        model: claude-opus-5-5
+        executable: /opt/pantheon/claude/agent_sub2/current/claude.exe
+        native:
+          permission_mode: bypassPermissions
+          effort: medium
+      codex:
+        profile: interactive-chatgpt
+        model: gpt-5.6-sol
+        native:
+          sandbox: danger-full-access
+          config_overrides:
+            approval_policy: never
+            model_reasoning_effort: high
+    head-memory-orchestrator:
+      fallbacks:
+        - codex/interactive-chatgpt
+      tmux:
+        session: agent-telegram-bot-agent_secondhead
+      post_start:
+        - command: ["{account_home}/pantheon-config/tools/arm_pane_log.sh", "{tmux_target}", "{persona}"]
+        - command: ["{account_home}/pantheon-config/tools/telegram_poller_409_patch.sh", "{account_home}"]
+        - command: ["{account_home}/pantheon-config/tools/recovery_boot_kick.sh", "{tmux_target}", "{persona}"]
+          background: true
+      claude:
+        profile: interactive-subscription
+        model: claude-opus-5-5
+        executable: /opt/pantheon/claude/agent_secondhead/current/claude.exe
+        native:
+          permission_mode: bypassPermissions
+          channels: plugin:telegram@claude-plugins-official
+          effort: medium
+      codex:
+        profile: interactive-chatgpt
+        model: gpt-5.6-sol
+        native:
+          sandbox: danger-full-access
+          config_overrides:
+            approval_policy: never
+            model_reasoning_effort: high
+    system-orchestrator-1:
+      fallbacks: []
+      tmux:
+        session: codex-fallback-main
+      codex:
+        profile: interactive-chatgpt
+        model: gpt-5.6-sol
+        native:
+          sandbox: danger-full-access
+          config_overrides:
+            approval_policy: never
+            model_reasoning_effort: high
+    system-orchestrator-2:
+      fallbacks: []
+      tmux:
+        session: deepseek-fallback-main
+      hermes:
+        profile: deepseek-direct
+        model: deepseek-v4-pro
+        native:
+          provider: deepseek
+          base_url: https://deepseek-proxy.invalid:8448/v1
+          terminal_backend: local
+          busy_input_mode: queue
+          approvals:
+            mode: off
+          balance:
+            currency: USD
+            low_water: "10"
+            hard_floor: "1"
+            burn_alarm_24h: "5"
+
+instance:
+  id: pantheon-vps-0
+  operator: operator
+  host: single-tenant VPS (every agent below is a unix user on one machine)
+  harness_default: claude-code
+
+roles:
+  head-engineering-orchestrator:
+    persona: orchestrator
+    account: claude
+    identity: {uid: 1000, shell: /bin/bash, home_mode: "0750", groups: [pantheon-mailbox, pantheon-shared, sudo, users], acl: [], root_half: observe-only}
+    harness: claude-code
+    billing_model: subscription-oauth
+    persona_brief_ref: CLAUDE.md
+    legacy_units: [ho-resumer]
+    token_ref: /path/to/credential
+    session: pantheon-runtime-controller@orchestrator.service + pantheon-persona-consume@orchestrator.timer → tmux agent-telegram-bot:0 (window "harness")
+    restart_service: agent-telegram.service
+    restart_mode: user
+    restart_pane: agent-telegram-bot:0
+    supervisor: control-plane
+    domain: org orchestration, dispatch, ratification-drafting, ledger, lessons/bugs/incidents authorship
+    credential_refs:
+      - id: github/orchestrator/pat
+        kind: bearer-token
+        provider: broker
+        owner: claude
+        scope: [github, git-push, gh-cli]
+        rotation:
+          strategy: manual-reissue-at-github-then-broker-rotate
+          revoke: github PAT revoke + broker revoke on the held lease
+      - id: telegram/orchestrator/bot-token
+        kind: bearer-token
+        provider: broker
+        owner: claude
+        scope: [telegram, bot-api]
+        rotation:
+          strategy: manual-reissue-via-botfather-then-broker-rotate
+          revoke: BotFather /revoke + broker revoke on the held lease
+      - id: echo/orchestrator/anthropic-api-key
+        kind: bearer-token
+        provider: broker
+        owner: claude
+        scope: [echo, anthropic-classifier]
+        rotation:
+          strategy: manual-reissue-at-provider-then-broker-rotate
+          revoke: provider console key delete + broker revoke on the held lease
+      - id: echo/orchestrator/openai-api-key
+        kind: bearer-token
+        provider: broker
+        owner: claude
+        scope: [echo, openai-classifier]
+        rotation:
+          strategy: manual-reissue-at-provider-then-broker-rotate
+          revoke: provider console key delete + broker revoke on the held lease
+      - id: echo/orchestrator/speechmatics-api-key
+        kind: bearer-token
+        provider: broker
+        owner: claude
+        scope: [echo, speechmatics-stt]
+        rotation:
+          strategy: manual-reissue-at-provider-then-broker-rotate
+          revoke: provider console key delete + broker revoke on the held lease
+      - id: echo/orchestrator/j17-api-key
+        kind: bearer-token
+        provider: broker
+        owner: claude
+        scope: [echo, j17-adapter]
+        rotation:
+          strategy: manual-reissue-at-provider-then-broker-rotate
+          revoke: provider console key delete + broker revoke on the held lease
+  specialist:
+    persona: specialist
+    account: agent-specialist
+    identity: {uid: 1002, shell: /bin/bash, home_mode: "0750", groups: [pantheon-mailbox, pantheon-shared], acl: [], root_half: observe-only}
+    harness: claude-code
+    billing_model: subscription-oauth
+    token_ref: /path/to/credential
+    session: agent-telegram-research.service → tmux agent-specialist-bot:0 + unattended
+    restart_service: agent-telegram-research.service
+    restart_mode: user
+    restart_pane: agent-specialist-bot:0
+    supervisor: control-plane
+    run_state_units:
+      - unit: pantheon-acp-bridge-backlog@specialist.timer
+      - unit: specialist-a2a.service
+    domain: research, knowledge/watch reports, doc-research dispatches
+  head-system-orchestrator:
+    persona: recovery
+    account: agent-recovery
+    identity: {uid: 1001, shell: /bin/bash, home_mode: "0750", groups: [pantheon-health, pantheon-mailbox, pantheon-shared, systemd-journal], acl: [], root_half: observe-only}
+    harness: claude-code
+    billing_model: subscription-oauth
+    token_ref: /path/to/credential
+    session: pantheon-runtime-controller@recovery.service + pantheon-persona-consume@recovery.timer → tmux agent-telegram-bot-fallback:0 (window "harness")
+    restart_service: agent-telegram-fallback.service
+    restart_mode: user
+    restart_pane: agent-telegram-bot-fallback:0
+    supervisor: control-plane
+    domain: recovery runbook, MCP/bot/hooks repair, boot-infra, fleet monitors (context-fill /
+  peer-daemon-codex:
+    persona: codex
+    account: codex
+    identity: {uid: 1003, shell: /bin/bash, home_mode: "0750", groups: [pantheon-mailbox, pantheon-shared], acl: [], root_half: observe-only}
+    harness: codex
+    legacy_units: [codex-keep-going]
+    billing_model: subscription-oauth
+    token_ref: /path/to/credential
+    codex_home: /home/codex
+    telegram_bot_token_ref: /path/to/credential
+    session: codex-session (tmux, codex-supervise.sh; bare codex TUI, Restart=always respawn — T-0822 recovery posture)
+    tmux_session: codex-session
+    domain: S3* independent auditor (monthly integrated audit, weekly narrows — T-1584 era,
+
+  engineering-orchestrator-1:
+    persona: mason
+    account: agent_sub1
+    identity: {uid: 1007, shell: /bin/bash, home_mode: "0750", groups: [pantheon-mailbox, pantheon-shared], acl: [], root_half: observe-only}
+    harness: claude-code
+    billing_model: subscription-oauth
+    token_ref: /path/to/credential
+    session: pantheon-runtime-controller@mason.service + pantheon-persona-consume@mason.timer → tmux agent_sub1-main:0 (window "harness"; verified 2026-11-01, T-5698)
+    restart_mode: user
+    restart_pane: agent_sub1-main:0
+    supervisor: control-plane
+    domain: engineering-orchestrator seat — owns project arcs retasked by the HO under ORG-043; drives
+  engineering-orchestrator-2:
+    persona: artisan
+    account: agent_sub2
+    identity: {uid: 1008, shell: /bin/bash, home_mode: "0750", groups: [pantheon-mailbox, pantheon-shared], acl: [], root_half: observe-only}
+    harness: claude-code
+    billing_model: subscription-oauth
+    token_ref: /path/to/credential
+    session: tmux `agent_sub2-main` (created 2026-07-21T02:28Z) → claude-code
+    restart_service: pantheon-persona-consume@artisan.service
+    restart_mode: user
+    restart_pane: agent_sub2-main:0
+    supervisor: control-plane
+    domain: engineering-orchestrator seat — owns project arcs retasked by the HO under ORG-043; drives
+    ace_carry_forward: true
+  head-memory-orchestrator:
+    persona: archivist
+    account: agent_secondhead
+    identity: {uid: 1006, shell: /bin/bash, home_mode: "0750", groups: [pantheon-mailbox, pantheon-shared], acl: [], root_half: observe-only}
+    harness: claude-code
+    billing_model: subscription-oauth
+    token_ref: /path/to/credential
+    session: pantheon-runtime-controller@archivist.service + pantheon-persona-consume@archivist.timer
+             → tmux agent-telegram-bot-agent_secondhead:0 (window "harness");
+    restart_service: agent-telegram-agent_secondhead.service
+    restart_mode: user
+    restart_pane: agent-telegram-bot-agent_secondhead:0
+    supervisor: control-plane
+    run_state_units:
+      - unit: pantheon-acp-bridge-backlog@archivist.timer
+    domain: second head of the two-hemisphere topology (ORG-042); mailbox-first residency.
+  system-orchestrator-1:
+    persona: watchman
+    account: codex-fallback
+    identity: {uid: 1011, shell: /bin/bash, home_mode: "0750", groups: [pantheon-health, pantheon-mailbox, pantheon-shared, systemd-journal], acl: [], root_half: observe-only}
+    harness: codex
+    billing_model: subscription-oauth
+    token_ref: /path/to/credential
+    session: pantheon-runtime-controller@watchman.service + pantheon-persona-consume@watchman.timer → tmux codex-fallback-main:0 (window "harness")
+    restart_mode: user
+    restart_pane: codex-fallback-main:0
+    supervisor: control-plane
+    domain: recovery-only system orchestrator — watches the sanitized health export, repairs
+
+host_services:
+  ci-runner:
+    account: ci-runner
+    what: reserved account for the planned repo-scoped pantheon-config CI listener
+    state: reserved-pending-registration
+    owner: head-engineering-orchestrator
+    load_note: live registration and activation are separate post-merge steps

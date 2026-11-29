@@ -1,0 +1,12 @@
+[Unit]
+Description=Pantheon root-copy drift check — daily (T-6424)
+Documentation=file:///home/%u/pantheon-config/tools/root_copy_drift_check.py
+
+[Timer]
+OnCalendar=*-*-* 05:17:00
+Persistent=true
+RandomizedDelaySec=120
+Unit=pantheon-root-copy-drift.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=Pantheon monthly memory-consolidation due detector (T-6474)
+Documentation=file:///home/%u/pantheon-config/tools/systemd/README.md
+After=network-online.target
+Wants=network-online.target
+OnFailure=pantheon-unit-failure-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/pantheon-config
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/pantheon-config/tools/monthly_memory_consolidation.py --commit-prod
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=10min

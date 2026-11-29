@@ -1,0 +1,58 @@
+#!/usr/bin/python3 -I
+"""pantheon-oom-release <persona> — release one seat's ORG-104 OOM hold, as root (T-6685).
+
+WHY. The operator TG 13575 (2026-11-15): an OOM hold must never need the operator. On 2026-11-14 a
+one-off kill held orchestrator for ~41h because the hold file is root-owned and no system
+orchestrator could release it without a password. tools/oom/install.sh installs this file
+root-owned at /usr/local/sbin/pantheon-oom-release plus a sudoers drop-in giving each system
+orchestrator account (instance.yaml) NOPASSWD on exactly this path:
+
+    sudo -n /usr/local/sbin/pantheon-oom-release orchestrator
+
+SCOPE. It takes exactly one persona name, refuses anything else, and acts only when that
+persona is actually in holds.json: it cannot clear another kind of maintenance window, place
+a hold, or pass options through to the killer. The release itself is the killer's own
+`--release` (holds.json entry removed, killer-owned maintenance exited). The killer also
+releases holds on its own once memory has stayed recovered (AUTO_RELEASE_SECONDS).
+
+Exit: 0 released; 2 usage; 3 no hold recorded for that persona; else the killer's exit code.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+KILLER = "/usr/local/sbin/pantheon_oom_killer.py"
+HOLDS = "/var/lib/pantheon/oom/holds.json"
+PERSONA_RE = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+CLEAN_ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"}
+
+
+def main(argv: list[str], killer: str = KILLER, holds: str = HOLDS, run=subprocess.call) -> int:
+    if len(argv) != 1 or not PERSONA_RE.fullmatch(argv[0]):
+        print("usage: pantheon-oom-release <persona>", file=sys.stderr)
+        return 2
+    persona = argv[0]
+    try:
+        with open(holds, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        data = {}
+    except (OSError, ValueError) as exc:
+        print(f"pantheon-oom-release: cannot read {holds}: {exc}", file=sys.stderr)
+        return 1
+    if not isinstance(data, dict) or persona not in data:
+        print(f"pantheon-oom-release: no OOM hold recorded for {persona}; nothing to do",
+              file=sys.stderr)
+        return 3
+    print(f"pantheon-oom-release: releasing {persona} (requested by "
+          f"{os.environ.get('SUDO_USER') or 'root'})", file=sys.stderr)
+    # A fixed environment: the release never depends on what the host's sudo defaults keep.
+    return run(["/usr/bin/python3", "-I", killer, "--release", persona], env=CLEAN_ENV)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

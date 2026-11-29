@@ -1,0 +1,49 @@
+{
+  "seats": ["b-orchestrator", "b-artisan", "b-mason"],
+  "release_seats": ["b-orchestrator"],
+  "build_root": "/srv/build",
+  "state_dir": "/var/lib/build-gate",
+  "mirror_root": "/srv/build-gate/mirrors",
+  "pinned_dir": "/srv/build-gate/pinned",
+  "key_dir": "/etc/build-gate/keys",
+  "known_hosts": "/etc/build-gate/known_hosts",
+  "cargo": "cargo",
+  "git": "/usr/bin/git",
+  "path": "{home}/.cargo/bin:/usr/local/bin:/usr/bin:/bin",
+  "rustup_home": "{home}/.rustup",
+  "bundle_max_bytes": 536870912,
+  "timeout_unit_s": 60,
+  "lane_cap_bytes": 16106127360,
+  "seat_cap_bytes": 48318382080,
+  "pool_size": 4,
+  "max_lanes": 4,
+  "link_roots": ["/srv/vendor"],
+  "demo_update_base_url": "https://updates.example.invalid/",
+  "fetch_helper_argv": ["sudo", "-n", "-u", "build-fetch", "/usr/local/sbin/build-gate", "fetch-helper"],
+  "interpreters": {"python3": "python3", "bash": "bash"},
+  "class_env": {
+    "gate": {"XWIN_CACHE_DIR": "{seat_root}/xwin-cache-gate"},
+    "release": {"XWIN_CACHE_DIR": "{seat_root}/xwin-cache-release"}
+  },
+  "pinned": {"repo": "pantheon-config", "sha": "0000000000000000000000000000000000000000"},
+  "presmoke_steps": [
+    ["python3", "{pinned}/tools/echo_evidence_build.py"]
+  ],
+  "repos": {
+    "echo-prismatic": {
+      "url": "git@github.com:example/echo-prismatic.git",
+      "key": "/etc/build-gate/keys/echo-prismatic",
+      "presets": ["presmoke", "release", "demo-installer"],
+      "links": {"vendor": "/srv/vendor/onnxruntime-linux-x64-1.22.0"},
+      "scripts": [
+        {"path": "tools/broker-acl-proof/run_proof.py", "interp": "python3"},
+        {"path": "tools/setup-models.sh", "interp": "bash"}
+      ],
+      "pytest_dirs": ["tools/tests"]
+    },
+    "pantheon-config": {
+      "url": "https://example.invalid/pantheon-config.git",
+      "presets": []
+    }
+  }
+}

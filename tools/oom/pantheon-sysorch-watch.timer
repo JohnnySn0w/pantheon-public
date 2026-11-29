@@ -1,0 +1,12 @@
+[Unit]
+Description=Pantheon system-orchestrator watch, every 5 minutes (T-6418)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Persistent=true
+Unit=pantheon-sysorch-watch.service
+
+[Install]
+WantedBy=timers.target

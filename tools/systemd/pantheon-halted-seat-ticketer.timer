@@ -1,0 +1,12 @@
+[Unit]
+Description=Pantheon halted-seat ticketer — every 5 min (ORG-106, T-5977)
+Documentation=file:///home/%u/pantheon-config/architecture/adr/ORG-106-seat-pause-and-deep-sleep.md
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=pantheon-halted-seat-ticketer.service
+
+[Install]
+WantedBy=timers.target

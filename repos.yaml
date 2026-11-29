@@ -1,0 +1,90 @@
+# ============================================================================
+# ⚠️ REFERENCE-INSTANCE EXAMPLE — REPLACE FOR YOUR INSTANCE.
+# The repo registry + grants below are the reference instance's. Replace with
+# your own repos. Structure/schema is framework; the entries are instance data.
+# ============================================================================
+
+schema_version: 1
+
+always_available:
+  - repo: pantheon-config
+    access: rw
+    agents: [head-engineering-orchestrator, specialist, head-system-orchestrator, engineering-orchestrator-1, engineering-orchestrator-2, head-memory-orchestrator, system-orchestrator-1]
+auth_refs:
+  deploy-key:pantheon-config:
+    allowed_hosts: [github.com]
+  deploy-key:echo-prismatic:
+    allowed_hosts: [github-echo-prismatic]
+  deploy-key:pantheon-pwa:
+    allowed_hosts: [github-pantheon-pwa]
+  token:forgejo-pantheon-config:
+    allowed_hosts: [git.your-self-hosted-git.example]
+repos:
+  - name: pantheon-config
+    description: orchestration hub (principles, directives, ADRs, ledger, tickets, tooling)
+    grants: { head-engineering-orchestrator: rw, specialist: rw, head-system-orchestrator: rw, engineering-orchestrator-1: rw, engineering-orchestrator-2: rw, head-memory-orchestrator: rw, system-orchestrator-1: rw }
+    remotes:
+      - role: primary
+        url: git@github.com:example-org/pantheon-config.git
+        alt_urls:
+          - github.com:example-org/pantheon-config.git
+        auth: deploy-key:pantheon-config
+      - role: mirror
+        url: https://pantheon-fleet@git.your-self-hosted-git.example/github-mirror/pantheon-config.git
+        auth: token:forgejo-pantheon-config
+        writable: true
+
+  - name: pantheon-bridge
+    description: "RETIRED (dead) — the ORG-004 shared getUpdates poller + SSE fanout is no longer running anywhere; every agent self-polls via the per-agent telegram plugin (T-0719/T-0759 failure class). Repo kept for history; do not revive without a design pass."
+    grants: { head-engineering-orchestrator: ro, head-system-orchestrator: ro }
+
+  - name: echo-prismatic
+    description: Echo voice-agent stack (project-tier ADR-201+)
+    revision: a0884ba8bee9cd28ed17660ebbd2d804bb2d5adb
+    grants: { head-engineering-orchestrator: rw, engineering-orchestrator-1: rw, engineering-orchestrator-2: rw }
+    remotes:
+      - role: primary
+        url: git@github-echo-prismatic:example-org/echo-prismatic.git
+        auth: deploy-key:echo-prismatic
+
+  - name: echo-recorder
+    description: echo audio-capture web app
+    grants: { head-engineering-orchestrator: rw, engineering-orchestrator-1: rw, engineering-orchestrator-2: rw }
+
+  - name: echo_vault
+    description: echo architecture vault
+    grants: { head-engineering-orchestrator: rw, engineering-orchestrator-1: ro, engineering-orchestrator-2: ro }
+
+  - name: pantheon-pwa
+    description: operator-facing PWA (kino)
+    grants: { head-engineering-orchestrator: rw, head-system-orchestrator: ro }
+    remotes:
+      - role: primary
+        url: git@github-pantheon-pwa:example-org/pantheon-pwa.git
+        auth: deploy-key:pantheon-pwa
+
+  - name: revenue-project
+    description: revenue-project project
+    grants: { head-engineering-orchestrator: rw }
+
+  - name: claude-config
+    description: claude config (ORG-030 Phase 3 rename to claude-code-config pending — T-0915)
+    grants: { head-engineering-orchestrator: rw }
+
+  - name: codex-config
+    description: codex agent config + telegram bridge (poller/daemon, MAILBOX.md runbook); LIVE repo
+    grants: { peer-daemon-codex: rw, head-system-orchestrator: rw }
+  - name: codex-config-template
+    description: genericized codex-config release template (T-1472); private mirror example-org/codex-config-template published by HO (T-1501); public flip operator-gated
+    grants: { head-engineering-orchestrator: rw }
+
+  - name: agent_secondhead-skeleton
+    description: agent_secondhead/archivist memory-substrate skeleton
+    grants: { head-engineering-orchestrator: rw }
+  - name: pantheon-public
+    description: neutralized public-facing mirror of pantheon-config, orphan-root private (initial publish gated on T-1963/T-1970/T-1989)
+    grants: { head-engineering-orchestrator: rw }
+
+  - name: brand-site
+    grants: { head-engineering-orchestrator: rw }
+ignored: []

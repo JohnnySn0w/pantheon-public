@@ -1,0 +1,97 @@
+# germination-engine verify invariant list (T-5106 T3; ORG-080 §2 / §6, ORG-081 D-11).
+#
+# status: CURRENT. Recovery D15 FINAL APPROVE 2026-11-22 of GE-1..GE-12 at
+# 0000000000000000000000000000000000000000 (T-6437); the unchanged GE-1..GE-11 content was
+# previously approved at b093af8a2a (co-author recovery), tracked on T-5106. History: Recovery co-signed in principle on 2026-11-09
+# (D15) that the list lands DRAFT, on these conditions, all kept here: every invariant is read-only
+# checkable, each maps 1:1 to a branch of germination-engine_handlers.VERIFY (pinned by a test), and
+# the SIMULATED tier only (no live-host probe).
+#
+# Recovery's rulings at the FINAL APPROVE (2026-11-10), recorded here so the list carries them:
+#   - GE-10 3600 s stale-halt threshold: accepted for the simulated tier; revisited against paging on
+#     T-6385 (the emitter / alert-delivery follow-up).
+#   - GE-11 digest mismatch is failed (as written).
+#   - A bootstrap-only host (install --bootstrap done, configure not run) is DEGRADED (GE-5, GE-6)
+#     until configure is mandatory after bootstrap; it flips to failed in the same change that makes
+#     configure mandatory (marked in germination-engine_handlers.py).
+#   - GE-8 is a LABELLED PROXY for the modes of locks, gates and config (not modelled at the
+#     simulated tier); it is never reported as "modes verified". Live modes are T-6376.
+#   - The tests that put the engine into a state by hand (proxy-state tests) are accepted; they are
+#     to be swapped for natural reachability later.
+#   - GE-12 (T-6437, Recovery D15 approved 2026-11-22): ROLLING_BACK is healthy for 300 s, degraded
+#     after 300 s, and failed after 3600 s. The simulated tier reaches it through the accepted
+#     RunHandle.update proxy because it cannot naturally pause mid-rollback.
+# No GE-1..GE-11 id, check text, severity or order changed after the prior signoff.
+#
+# Evaluated by germination-engine_handlers.VERIFY through the engine verify leg, over the
+# SIMULATED observation of the engine handler alone (marker, boot id, locks, gates tree, gate
+# subtrees and their instance ids, config record, the engine's own run records and op-registry
+# digests, and the run-state tree's on-disk modes). The evaluator reads nothing from a host or a
+# checkout, never reads a clock (observed_at is captured by observe) and never imports a monitor. A fact that is missing or of the wrong type never
+# passes. Severities: failed makes the state unhealthy, degraded-only makes it degraded, and
+# failed beats degraded. T-6385 supplies the dark Health1 emitter declaration and simulated
+# provider; live exporter installation, collector attachment and alert delivery remain gated
+# by T-6376/T-3296. The live collector still derives subscriptions from contract emitter blocks
+# (T-6096 precedent). The digest is the compact sorted-key sha256 of
+# {id, invariants}; the status fields are not part of it.
+#
+# Modes caveat (GE-8). Only the run-state tree is a REAL on-disk tree at the simulated tier
+# (directories 0700, files 0600, engine uid; ORG-080 run-state modes). The modes of the locks,
+# gates and config are NOT modelled in the simulation (handler FIDELITY GAPS 1 and 4), so GE-8
+# is a labelled proxy for them; live modes are T-6376. Each GE carries a severity (failed or
+# degraded), which the Health1 snapshot provider maps to unhealthy or degraded.
+#
+# Recovery review points (content review, closed at the 2026-11-10 signoff):
+#   1. Coherence only. GE-3, GE-5 and GE-7 check the observed engine state against ITSELF (lock
+#      leaves vs gate subtree leaves vs the config record's digest and instance id). They do
+#      NOT read registry/systems.yaml or instance.yaml, so a registry or roster that has moved
+#      since configure is not seen here; configure replanning catches that (the planner reads
+#      both). A checkout-reading observation is T-6376 (C5) territory, not this tranche.
+#   2. A bootstrap-only host (install --bootstrap done, configure not run) reads DEGRADED
+#      ("configure has not run": no gate subtrees, no config record). It flips to failed
+#      once configure is mandatory after bootstrap (Recovery ruling 2026-11-10).
+#   3. GE-8..GE-12 read the engine's own run store READ-ONLY (fd-held record reads, lstat walk,
+#      no chmod): GE-8 run-state modes, GE-9 no ROLLBACK_INCOMPLETE run, GE-10 no stale HALTED or
+#      PARKING_FAILED run, GE-11 loaded op-registry digest equals the one recorded by the latest
+#      SATISFIED install --bootstrap run, and GE-12 bounds time spent ROLLING_BACK. They are scoped
+#      to the engine's own system-scope runs.
+#   3a. GE-10 threshold: a HALTED or PARKING_FAILED run older than 3600 s (STALE_HALT_SECONDS,
+#      against observed_at) is failed; a younger one is degraded (an operator rollback is owed).
+#      Recovery accepted 3600 s for the simulated tier (2026-11-10); revisited against paging on T-6385.
+#   3b. GE-11 severity: a digest mismatch is failed. With no bootstrap run observed (or its plan
+#      unreadable) GE-11 is degraded "could not evaluate", never a pass. Recovery confirmed both (2026-11-10).
+#   4. The config record names the component set only by digest (components_sha256), so GE-3
+#      takes component names from the gate subtrees and GE-7 compares the record's digest to
+#      the lock leaves.
+#   5. The Recovery residual stands and is not weakened here: a ratified rollback path for a
+#      bootstrap that halts before the marker is a precondition for any live use.
+schema: pantheon-invariant-list/v0
+id: org.pantheon.germination-engine/v1
+status: CURRENT
+co_author: recovery
+signoff: "recovery 2026-11-22 FINAL APPROVE GE-1..GE-12 @ 0000000000000000000000000000000000000000; GE-1..GE-11 previously approved @ b093af8a2a"
+invariants:
+  - id: GE-1-postboot-current
+    check: the postboot marker is current for this boot (marker.state is current and marker.boot_id equals the observed boot_id); an absent, stale, malformed or compat-warning marker, an unobserved boot id or a mistyped fact is failed
+  - id: GE-2-lock-dir
+    check: the component lock directory exists on this boot (locks is observed and locks.dir is true); locks gone after a reboot, a false dir or a mistyped fact is failed
+  - id: GE-3-lock-leaves
+    check: locks.components is a non-empty list of strings that contains germination-engine and every component named as a leaf by any gate subtree; a missing leaf, an empty or mistyped list, or locks not observed is failed, naming the component
+  - id: GE-4-gates-tree
+    check: the gates tree exists (gates_tree is true); false or a mistyped fact is failed
+  - id: GE-5-gate-subtrees
+    check: a system gate subtree exists, every subtree is named system or seat-<positive integer>, and every subtree holds a leaf for every lock-leaf component; a missing system subtree, a bad name, a missing leaf or a mistyped fact is failed, naming the subtree; no subtrees and no config record (configure has not run) is degraded; lock leaves not observed so the comparison cannot run is degraded (could not evaluate)
+  - id: GE-6-config-record
+    check: the config record has exactly the keys schema, update_policy, instance_id, roster_sha256 and components_sha256, with schema equal to the config schema, update_policy auto or manual, instance_id a non-empty string and both digests 64 lowercase hex; a missing or mistyped key, an unknown key, a bad update_policy, or no record while gate subtrees exist is failed; no record and no subtrees (configure has not run) is degraded
+  - id: GE-7-config-coherent
+    check: the config record's components_sha256 equals the planner's digest of the sorted lock leaves, and every gate subtree's instance equals the record's instance_id; a stale digest or an instance mismatch is degraded and named; no usable record, lock leaves not observed, or a subtree whose instance is not observed is degraded (could not evaluate)
+  - id: GE-8-run-state-modes
+    check: the real on-disk run-state tree (the system-scope run-state root and everything under it) has its root and every directory at mode 0700 (run_state.DIR_MODE), every regular file at mode 0600 (FILE_MODE), every entry owned by the engine uid and no symlink or special file; a wrong mode, a foreign owner or a symlink or special file is failed, naming the first offending relative path; a root that is absent, a tree that is unreadable or a walk that is truncated is degraded (could not evaluate)
+  - id: GE-9-no-rollback-incomplete
+    check: no engine run (component germination-engine, system scope) is in state ROLLBACK_INCOMPLETE; each such run is failed, naming its run_id; an unreadable run record, an unlistable run store or a mistyped run fact is degraded (could not evaluate); an empty run store passes
+  - id: GE-10-no-stale-halt
+    check: no engine run is HALTED or PARKING_FAILED with updated_at older than 3600 seconds before observed_at (failed, naming run_id and state), and none is younger (degraded, an operator rollback is owed, naming run_id and state); an unparseable timestamp, an unreadable run record or an unlistable run store is degraded (could not evaluate)
+  - id: GE-11-op-registry-digest
+    check: the loaded op-registry digest equals the op_registry_digest recorded in the plan of the latest SATISFIED install run of the engine (only the bootstrap path can produce one); a mismatch is failed; no such run observed, an unreadable plan or a missing digest is degraded (could not evaluate), never a pass
+  - id: GE-12-no-stuck-rolling-back
+    check: no engine run remains ROLLING_BACK for more than 300 seconds before observed_at (degraded after 300 seconds, naming run_id) or more than 3600 seconds (failed, naming run_id); a younger rollback passes; a future or unparseable timestamp, an unreadable run record or an unlistable run store is degraded (could not evaluate)

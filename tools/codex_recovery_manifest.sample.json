@@ -1,0 +1,21 @@
+{
+  "targets": {
+    "agent-recovery": {
+      "account": "agent-recovery",
+      "uid": 1001,
+      "tmux_session": "agent-telegram-bot-fallback",
+      "user_unit": "pantheon-runtime-controller@recovery.service",
+      "foreground_exe_allowlist": [
+        "/home/agent-recovery/.npm-global/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe"
+      ]
+    }
+  },
+  "invokers": {
+    "codex-fallback": {
+      "verbs": ["kill-session", "unstick", "selftest", "lease", "linger-enable"]
+    },
+    "agent-recovery": {
+      "verbs": ["lease", "linger-enable"]
+    }
+  }
+}

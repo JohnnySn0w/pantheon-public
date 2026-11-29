@@ -1,0 +1,25 @@
+[Unit]
+Description=Pantheon ORG-102 judgment-call collector (T-6300)
+Documentation=file:///home/%u/pantheon-config/architecture/adr/ORG-102-fleet-quantification-judgment-calls-and-delivery.md
+
+OnFailure=pantheon-unit-failure-alert@%n.service
+
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/pantheon-config
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+
+# The calls and delivery collectors both rewrite schema/version.json. Their shared
+# lock excludes concurrent writers even when persistent timer catch-up defeats the
+# normal schedule separation. Contention beyond 60 seconds fails loudly.
+ExecStart=/usr/bin/flock --exclusive --wait 60 --close /var/lib/pantheon/quant/.collect.lock /usr/bin/python3 %h/pantheon-config/tools/quant_calls_collect.py collect --days 1 --out /var/lib/pantheon/quant --config %h/pantheon-config/tools/quant_delivery_repos.json
+
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=default.target

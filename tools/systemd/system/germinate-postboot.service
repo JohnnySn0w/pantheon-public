@@ -1,0 +1,21 @@
+# germinate-postboot.service -- DARK (T-5106 T1; Recovery D15 co-sign 2026-11-09, Q3). Never enabled by this change.
+#
+# On a real host this unit runs a wrapper that executes the idempotent
+#   germinate plan/apply install --bootstrap --system germination-engine
+# which re-lays the per-boot lock state and writes the postboot-complete marker
+# (ORG-080 C3) once the engine's own install is met. The wrapper,
+# /usr/local/sbin/germinate-postboot, is authored in T-6376 (C5 runner wiring, S3 import
+# policy); until it exists ConditionPathExists skips the unit. This file is the pinned
+# unit source the host-substrate manifest hashes; nothing here actuates a live host.
+[Unit]
+Description=Germination engine postboot bootstrap (T-5106; dark until T-6376)
+After=local-fs.target
+Before=multi-user.target
+ConditionPathExists=/usr/local/sbin/germinate-postboot
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/germinate-postboot
+StandardOutput=journal
+StandardError=journal

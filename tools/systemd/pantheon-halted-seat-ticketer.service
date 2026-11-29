@@ -1,0 +1,17 @@
+[Unit]
+Description=Pantheon halted-seat ticketer — file one ticket per seat HALTED over 15 min (ORG-106, T-5977)
+Documentation=file:///home/%u/pantheon-config/architecture/adr/ORG-106-seat-pause-and-deep-sleep.md
+After=network-online.target
+Wants=network-online.target
+
+# Silent-failure guard (T-1868): on failure, wake Recovery via the ORG-026 mailbox.
+OnFailure=pantheon-unit-failure-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/pantheon-config
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/pantheon-config/tools/halted_seat_ticketer.py --commit-prod
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=10min

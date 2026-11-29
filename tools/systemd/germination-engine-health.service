@@ -1,0 +1,16 @@
+[Unit]
+Description=Pantheon germination-engine Health1 exporter (dark template, T-6385)
+Documentation=file:///home/%u/pantheon-config/architecture/adr/ORG-080-germination-engine.md
+
+# Template only.  T-6376/T-3296 must clear the A-5 live gate before a host unit,
+# system-bus object, or collector is installed.  This file is deliberately
+# not enabled or started by T-6385.
+OnFailure=pantheon-unit-failure-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/pantheon-config
+# The entrypoint fails closed until the live gate is ratified; private-bus
+# integration uses object_for_simulated() from the same module.
+ExecStart=/usr/bin/python3 -m tools.germinate.components.germination_engine_health_exporter
+RemainAfterExit=no

@@ -1,0 +1,15 @@
+● Running the backlog train.
+
+✶ Reviewing T-6533… (3m 12s · ↓ 4.1k tokens)
+  ⎿  ✔ Fetch the branch
+     ✔ Read the diff
+     ◼ Run the suite
+     ◻ Mutation probes
+     ◻ Write the verdict
+     ◻ Mail the author
+     … +2 pending
+
+────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on · 23 shells

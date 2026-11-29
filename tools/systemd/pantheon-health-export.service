@@ -1,0 +1,30 @@
+[Unit]
+Description=Pantheon fleet health exporter: sanitized enum-only per-persona health (T-4884 B2)
+Documentation=file:///home/%u/pantheon-config/notes/2026-10-12-t4884-codex-recovery-seat-design.md
+
+# NOT auto-installed by any provision script. Template only (T-4884 B2). Runs on
+# the Recovery account (agent-recovery), which already holds `sudo -n -u <acct>`
+# to the fleet accounts; the exporter reads each persona's state through that
+# and publishes only enums/ints/bounded identifiers.
+#
+# Output dir: the default --out-dir /run/pantheon-health is created by the system unit
+# pantheon-health-rundir.service (T-5831/T-5844), NOT by this unit or by tools/health_export.py.
+# This user unit cannot order against a system unit, so ConditionPathIsDirectory= skips it
+# quietly until the directory exists and the timer retries.
+
+ConditionPathIsDirectory=/run/pantheon-health
+
+# Silent-failure guard (T-1868): on failure, wake Recovery via the ORG-026 mailbox.
+OnFailure=pantheon-unit-failure-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/pantheon-config
+# `sg pantheon-mailbox -c` is REQUIRED for the same reason as
+# pantheon-acp-bridge-backlog@.service (T-1015): a --user unit runs with only the
+# account's primary group, and the mailbox hub is group pantheon-mailbox. Without
+# it mail_unread is null for every persona (read failure, never a false zero).
+ExecStart=/usr/bin/sg pantheon-mailbox -c "/usr/bin/python3 %h/pantheon-config/tools/health_export.py"
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=50s

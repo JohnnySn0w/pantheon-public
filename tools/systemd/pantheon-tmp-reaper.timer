@@ -1,0 +1,12 @@
+[Unit]
+Description=Pantheon /tmp reaper — daily fire (04:40 UTC, quiet hours)
+Documentation=file:///home/%u/pantheon-config/tools/tmp_reaper.py
+
+[Timer]
+OnCalendar=*-*-* 04:40:00 UTC
+RandomizedDelaySec=600
+Persistent=true
+Unit=pantheon-tmp-reaper.service
+
+[Install]
+WantedBy=timers.target

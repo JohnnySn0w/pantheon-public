@@ -1,0 +1,20 @@
+[Unit]
+Description=Pantheon fleet service inventory — what runs where, versions, listeners (T-7003)
+Documentation=file:///home/%u/pantheon-config/tools/fleet_service_inventory.py
+After=network-online.target
+
+# Exit 2 = a target could not be reached (unknown is not none); OnFailure alerts Recovery.
+OnFailure=pantheon-unit-failure-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/pantheon-config
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/pantheon-config/tools/fleet_service_inventory.py
+StandardOutput=journal
+StandardError=journal
+# ~25 remote calls at a 40s per-call cap: worst case ~17 min.
+TimeoutStartSec=25min
+
+[Install]
+WantedBy=default.target

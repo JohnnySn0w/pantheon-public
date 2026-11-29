@@ -1,0 +1,50 @@
+╭──────────────────────────────────────────────────╮
+│ >_ OpenAI Codex (v0.147.0)                       │
+│                                                  │
+│ model:       gpt-5.6-sol high   /model to change │
+│ directory:   /tmp/t5806-codex-cwd.Vh8I13         │
+│ permissions: YOLO mode                           │
+╰──────────────────────────────────────────────────╯
+
+  Tip: You can run any shell command from Codex using ! (e.g. !ls)
+
+• You have 2 usage limit resets available. Run /usage to use one.
+
+
+› first line do not send
+  second line do not send
+
+  gpt-5.6-sol high · /tmp/t5806-codex-cwd.Vh8I13
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

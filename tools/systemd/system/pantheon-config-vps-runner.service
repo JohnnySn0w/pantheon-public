@@ -1,0 +1,30 @@
+[Unit]
+Description=Repository-scoped pantheon-config VPS CI listener (T-5421)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=3600
+StartLimitBurst=30
+
+[Service]
+Type=simple
+User=ci-runner
+Group=ci-runner
+WorkingDirectory=/opt/actions-runner-pantheon-config-vps
+RuntimeDirectory=pantheon-ci-runner
+RuntimeDirectoryMode=0750
+UMask=0077
+ExecStartPre=/usr/bin/python3 -I /usr/local/lib/pantheon-ci/vps_ci_runner_bundle.py pre-start --from-systemd
+ExecStart=/opt/actions-runner-pantheon-config-vps/runsvc.sh
+Slice=pantheon-config-vps-runner.slice
+Nice=10
+IOSchedulingClass=idle
+Restart=on-failure
+RestartSec=5
+RestartSteps=5
+RestartMaxDelaySec=120
+KillMode=control-group
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

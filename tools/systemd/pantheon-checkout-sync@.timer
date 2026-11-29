@@ -1,0 +1,14 @@
+[Unit]
+Description=Pantheon checkout sync every 10 min for seat %i (runs through deep sleep and consume failures)
+
+[Timer]
+OnBootSec=3min
+# Re-arm relative to timer activation so a daemon-reload / timer restart always schedules a
+# finite next fire (the T-1096 stall that the inbox-consumer timer also guards against).
+OnActiveSec=3min
+OnUnitActiveSec=10min
+RandomizedDelaySec=60
+Unit=pantheon-checkout-sync@%i.service
+
+[Install]
+WantedBy=timers.target

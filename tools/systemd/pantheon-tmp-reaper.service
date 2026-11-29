@@ -1,0 +1,19 @@
+[Unit]
+Description=Pantheon /tmp reaper — age out each account's own pytest scratch dirs (T-7243)
+Documentation=file:///home/%u/pantheon-config/tools/tmp_reaper.py
+
+# Silent-failure guard (T-1868): on failure (any account's pass failed), wake Recovery.
+OnFailure=pantheon-unit-failure-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/pantheon-config
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+# Each account's pass runs AS that account (sudo -n -u under repair_lease; Recovery's own
+# directly), reading the script on stdin. Nothing runs as root.
+ExecStart=/usr/bin/python3 %h/pantheon-config/tools/tmp_reaper.py fleet --commit-prod
+Nice=10
+IOSchedulingClass=idle
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=90min

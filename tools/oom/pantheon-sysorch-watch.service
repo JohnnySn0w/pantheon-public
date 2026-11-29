@@ -1,0 +1,21 @@
+[Unit]
+Description=Pantheon system-orchestrator watch (T-6418, F-03): ALERT-ONLY; pages the operator when recovery/watchman stay down. Restarts are sysorch_restart's job.
+Documentation=file:///home/claude/pantheon-config/tools/oom/sysorch_watch.py
+After=network-online.target local-fs.target
+
+[Service]
+Type=oneshot
+Environment=PANTHEON_CONFIG_DIR=/home/claude/pantheon-config
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStartPre=/usr/bin/mkdir -p /var/lib/pantheon/sysorch-watch
+ExecStart=/usr/bin/python3 /usr/local/sbin/pantheon_sysorch_watch.py
+# Deliberately NO PrivateTmp and NO ProtectHome: the watch asks tmux about each seat's session,
+# and those sockets live in /tmp/tmux-<uid>/ (PrivateTmp would hide them and produce a false
+# FAIL on every tick); the token file and instance.yaml live under /home (ProtectHome would hide them).
+ProtectSystem=full
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/pantheon
+MemoryMax=64M
+TimeoutStartSec=120
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,12 @@
+[Unit]
+Description=Pantheon ORG-102 judgment-call collector timer (T-6300)
+Documentation=file:///home/%u/pantheon-config/tools/systemd/README.md
+
+[Timer]
+OnCalendar=*-*-* 06:50:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=pantheon-quant-calls.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,62 @@
+{
+  "_source": "echo-prismatic crates/echo-adapter-j17/spec/echo.json (spec.aggregate_types -> events), snapshot for T-6724; refresh with tools/test_echo_j17_proxy_contract.py --refresh",
+  "aggregates": {
+    "action": [
+      "was_executed",
+      "was_rejected"
+    ],
+    "consent": [
+      "had_consent_granted"
+    ],
+    "conversation": [
+      "had_utterance_added",
+      "was_started",
+      "was_terminated"
+    ],
+    "enrollment": [
+      "enrollment/admin_notify",
+      "enrollment/did_capture_consent",
+      "enrollment/did_create_voiceprint",
+      "enrollment/did_offer",
+      "enrollment/did_reject_consent"
+    ],
+    "erasure": [
+      "was_confirmed",
+      "was_opened",
+      "was_requested"
+    ],
+    "fp_mark": [
+      "fp_mark.created"
+    ],
+    "setting": [
+      "had_setting_changed"
+    ],
+    "source": [
+      "had_source_added",
+      "had_source_deleted",
+      "had_source_updated"
+    ],
+    "speaker": [
+      "had_speaker_deactivated",
+      "had_speaker_deleted",
+      "had_speaker_reactivated",
+      "had_tier_set",
+      "had_tool_granted",
+      "had_tool_revoked",
+      "had_voiceprint_updated",
+      "was_enrolled",
+      "was_removed"
+    ],
+    "tier": [
+      "had_tool_granted",
+      "had_tool_revoked"
+    ],
+    "tool": [
+      "had_tool_reassessed"
+    ],
+    "utterance": [
+      "action.executed",
+      "tap.x"
+    ]
+  }
+}

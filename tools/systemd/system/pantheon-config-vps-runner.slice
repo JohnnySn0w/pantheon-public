@@ -1,0 +1,8 @@
+[Unit]
+Description=Hard resource boundary for the pantheon-config VPS CI listener (T-5421)
+
+[Slice]
+CPUQuota=150%
+MemoryMax=2G
+CPUWeight=10
+IOWeight=10

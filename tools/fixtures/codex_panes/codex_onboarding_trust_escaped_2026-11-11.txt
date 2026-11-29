@@ -1,0 +1,50 @@
+> [1mYou are in [0m/tmp/t5806-codex-cwd.Vh8I13
+
+  Do you trust the contents of this directory? Working with untrusted contents comes with higher risk of prompt injection. Trusting the directory allows project-local config, hooks, and exec policies
+  to load.
+
+› 1. Yes, continue
+  2. No, quit
+
+  [2mPress enter to continue[0m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

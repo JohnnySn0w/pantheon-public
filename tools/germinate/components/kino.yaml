@@ -1,0 +1,75 @@
+# kino component contract (ORG-080 §2; T-5966, Recovery D15 ruling, option B: an in-tree
+# component, no engine change; parent T-5104).
+#
+# The kino organ (operator PWA, repo pantheon-pwa) becomes a typed component so the
+# one apex controller can install, configure, monitor, update and remove it without a
+# second deployer, a second checkout-advance path or any new sudo. Built DARK (K1): the
+# only registered handler (kino_handlers.py) is SIMULATED, it never calls a live step
+# of tools/kino_pwa_autodeploy.py. Live apply against production kino is a separate
+# operator-invoked step with its own D15, never a test path.
+#
+# K1-K7 (Recovery's D15 ruling in tickets/active/T-5966.md), as built:
+# * K2 one deployer at a time: every actuating op takes the autodeploy flock
+#   (kino_pwa_autodeploy.acquire_deploy_lock, at its own lockfile path and env
+#   override) and the planner refuses when it is held.
+# * K3 reconcile authority: the update advances the checkout only through the T-3936
+#   reconcile channel (exact-SHA authorization, one-shot receipt), no pull fallback.
+#   Rollback rebuilds the PREVIOUS SHA from a read-only archive through the same smoke
+#   gate; the checkout is never rewound (no second ff or rewind path).
+# * K4 no new privilege: no sudoers file, no new token. remove is a typed refusal
+#   (it needs a systemctl disable token; the KINO_SVC alias has none:
+#   notes/2026-06-03-bringup-substrate-ground-truth.md:93-99, a 2026-06-03 snapshot).
+# * K5 install / configure are observe-and-attest only (never provisioning) and refuse
+#   on an unhealthy organ.
+# * K6 verify is bound to the DRAFT list org.pantheon.kino/v1 (KI1-KI5); no emitter.
+#   The file-freshness collector kind is T-6582; until it lands the health cell is partial.
+# * K7 the autodeploy timer's enable flag stays the operator's and governs the timer
+#   only; nothing in this component reads it.
+#
+# Disclosed limits (deferred, not built):
+# * A COMPLETED update is not engine-rollbackable: a SATISFIED run is absorbing
+#   (ROLLBACK_ADMISSIBLE excludes it). The rollback covers a run that halts after rsync
+#   (rollback_on_halt on the deploy op) and manual rollback of a HALTED or
+#   ROLLBACK_INCOMPLETE run. T-6588 adds, in the SIMULATED handler only, an operator-invoked
+#   REPAIR leg for a completed update: it redeploys the receipt's prev_sha (read from the
+#   receipt, never from the caller) from a simulated read-only archive (kino.repair-gate,
+#   kino.repair-deploy), with the same stage order as the timer pipeline (smoke gate, rsync
+#   without --delete, restart, is-active), the shared flock, and the rolled-back-from hold
+#   written first. The hold marker has one slot, so a repair refuses (plan and preflight) when
+#   any other hold, or an invalid marker, is in force. Repair DIFFERS from update on health:
+#   update refuses any failed finding (it never repairs kino); repair tolerates a down service
+#   (KI1) because undoing a bad update is its purpose, and refuses only the structural KI2/KI3.
+#   The repair planner is necessary-but-not-sufficient for "completed": it relies on the engine's
+#   claim-held refusal for a ROLLBACK_INCOMPLETE run (pinned in test_kino_repair.py).
+# * A live archive build needs a dependency install. In the sim it is a modeled,
+#   fault-injectable step (repair gate only); the real install argv, and whether the archive
+#   tree needs the checkout's .svelte-kit, are T-6587's and unverified. The update-time
+#   mid-run rollback models none of it; live it would fail closed at the build or smoke gate
+#   (unverified live).
+component:
+  id: kino
+  steward: orchestrator
+  version: 1
+  planner_kind: python
+  contract_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  handlers_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  planner_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  depends_on: []
+  scopes: [system]
+  invariant_list_id: org.pantheon.kino/v1
+  invariant_list_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  privilege:
+    seat: [kino.adopt-attest, kino.update-advance, kino.update-gate, kino.update-deploy, kino.repair-gate, kino.repair-deploy]
+  legs:
+    install: plan_install
+    configure: plan_configure
+    update: plan_update(source_rev_from, source_rev_to)
+    remove: plan_remove
+    repair: plan_repair
+    verify:
+      invariant_list_ref: org.pantheon.kino/v1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  gates:
+    - {id: kino-adopt, irreversible: false, note: "records the engine attestation of an already-running kino; changes nothing on the host", approval: {class: operator}}
+    - {id: kino-redeploy, irreversible: false, note: "advances the kino checkout and restarts the production kino service on the new revision (or, for the repair leg, redeploys a completed update's previous revision without moving the checkout); rolls back on a post-rsync halt", approval: {class: operator}}
+  receipts:
+    schema: pantheon-receipt/v1

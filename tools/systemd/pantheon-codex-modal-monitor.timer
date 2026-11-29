@@ -1,0 +1,16 @@
+[Unit]
+Description=Pantheon codex modal monitor — poll every 5 min for the rate-limit model-switch wedge (T-1366)
+Documentation=file:///home/%u/pantheon-config/tools/codex_modal_monitor.py
+
+[Timer]
+OnBootSec=3min
+OnActiveSec=1min
+OnUnitActiveSec=5min
+
+# Level-triggered: a missed modal check is not a missed job. Persistent=true can leave this
+# timer permanently elapsed after a user-manager restart: its saved wall-clock stamp suppresses
+# the past OnBootSec deadline while OnUnitActiveSec has no activation anchor in the new manager.
+Unit=pantheon-codex-modal-monitor.service
+
+[Install]
+WantedBy=timers.target

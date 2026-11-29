@@ -1,0 +1,16 @@
+{
+ "model": {
+  "display_name": "Opus 5.5",
+  "id": "claude-opus-5-5"
+ },
+ "observed_at": "2026-10-13T12:30:00.000000Z",
+ "rate_limits": {
+  "seven_day": {
+   "resets_at": 1794762000,
+   "used_percentage": 68
+  }
+ },
+ "schema": "pantheon-claude-statusline-quota/v1",
+ "session_id": "66c41242-708a-4b2d-8f1e-4654544c95bb",
+ "transcript_path": "/home/seat/.claude/projects/-home-seat-pantheon-config/66c41242-708a-4b2d-8f1e-4654544c95bb.jsonl"
+}

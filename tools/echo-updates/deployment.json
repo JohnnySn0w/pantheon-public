@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "ticket": "T-6019",
+  "host": "vps",
+  "service": "svc:echo-updates",
+  "backend": {
+    "bind": "127.0.0.1",
+    "port": 8457,
+    "publish_root": "/var/lib/pantheon/echo-updates",
+    "executable": "/usr/local/libexec/pantheon-echo-updates/echo_updates_server.py",
+    "unit": "/etc/systemd/system/echo-updates.service"
+  },
+  "persistence": {
+    "config": "/etc/tailscale/services.conf",
+    "add_line": "echo-updates:8457",
+    "preserve_line": "echo-recorder:/updates:/var/lib/pantheon/echo-updates"
+  },
+  "tailscale": {
+    "map_command": "tailscale serve --service=svc:echo-updates --bg --https=443 http://127.0.0.1:8457",
+    "remove_command": "tailscale serve clear svc:echo-updates"
+  },
+  "cutover": {
+    "base_url": "https://echo-updates.example.ts.net/",
+    "rollback_base_url": "https://echo-recorder.example.ts.net/updates/"
+  }
+}

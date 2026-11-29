@@ -1,0 +1,7 @@
+{"type":"fixture_provenance","source":"T-6450 review capture of a live Claude blocked Stop hook; free text and identifiers redacted, record order and load-bearing fields retained"}
+{"type":"user","timestamp":"2026-11-10T08:40:00.000Z","turnOrigin":"human","message":{"role":"user","content":"[redacted request]"}}
+{"type":"assistant","timestamp":"2026-11-10T08:40:01.000Z","message":{"role":"assistant","content":[{"type":"text","text":"[redacted response]"}]}}
+{"type":"system","subtype":"stop_hook_summary","timestamp":"2026-11-10T08:40:02.000Z","preventedContinuation":false}
+{"type":"attachment","timestamp":"2026-11-10T08:40:02.001Z","attachment":{"type":"hook_blocking_error","hookEvent":"Stop","message":"[redacted hook feedback]"}}
+{"type":"user","timestamp":"2026-11-10T08:40:02.002Z","message":{"role":"user","content":"Stop hook feedback:\n[redacted hook feedback]"}}
+{"type":"assistant","timestamp":"2026-11-10T08:40:03.000Z","message":{"role":"assistant","content":[{"type":"text","text":"[continued after blocked Stop]"}]}}

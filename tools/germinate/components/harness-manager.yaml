@@ -1,0 +1,162 @@
+# harness-manager component contract (ORG-080 §2, §5; T-5090, germination tranche GF1).
+#
+# The UNPRIVILEGED half only:
+# * verify: ONE invariant_list_ref (ORG-080 A-6) resolving ORG-079 V1-V19, the
+#   ORG-099 HARD axes, and the ORG-080 §6 monitor invariants, held in
+#   harness-manager.invariants.yaml (CURRENT, Recovery-approved, D15) and evaluated by
+#   harness_manager_verify.py. Unwired into the engine's `verify` (T-5135).
+# * configure sub-op (b), the harness-runtime swap: plan_configure in
+#   harness-manager.py, an adapter over persona_bringup.operator_target_swap /
+#   runtime_controller._operator_target_swap_resolved; ops run only through the
+#   SIMULATED handler in harness-manager_handlers.py.
+# * the PersonaController1 emitter binding: the emitter block below is bound to the
+#   same list. The live emitter (tools/persona_controller_health_dbus.py) reports
+#   against it behind a dark flag (T-5137); sourcing the remaining facts is T-5404.
+# * install (T-5091 U1, GF2): plan_install in harness-manager.py, an adapter over
+#   the live installer's pure plan (PersonaInstaller.plan with an explicit
+#   desired.source_revision), one seat-scope sub-run per seat. Its kinds are the
+#   installer's own, already typed-op registry kinds (identity mapping; the 25 seat
+#   kinds are listed under privilege.seat, the 12 diagnostics.read kinds need no
+#   list). Ops run only through the SIMULATED handlers (HarnessInstallSim plus the
+#   engine's InstallerFileHandler for mkdir / atomic-write). Root needs are U2.
+# * configure sub-op (a), the supervisor cutover (T-5830, T-5091 U4, GF2):
+#   desired.supervisor consume | bespoke (ORG-080 §2 desired_schema) re-states
+#   tools/persona_cutover.sh / persona_rollback.sh (untouched; still the operative
+#   path) as typed ops. UNTESTED-LIVE: ops run only through the SIMULATED
+#   HarnessSupervisorSim. Its six kinds are component-local (harness.supervisor class,
+#   seat privilege; Recovery D15 (T-5830)), listed under privilege.seat. Gate
+#   supervisor-cutover (ORG-080 D-L: each sub-op its own gate).
+# * configure run_state, fleet bringdown/restore (T-5858, T-5091 U5, GF2):
+#   desired.run_state paused | running (HO ruling Q2: a configure desired state, no new
+#   leg or verb) re-states sop/standard/fleet-daemon-bringdown-and-restore.md (untouched;
+#   still the operational surface) §3/§5 as typed ops. UNTESTED-LIVE: ops run only
+#   through the SIMULATED HarnessRunStateSim. Its six kinds are component-local
+#   (harness.run-state class, seat privilege; Recovery D15 (T-5858) with conditions (o)-(u)),
+#   listed under privilege.seat. Gate seat-run-state (operator class, reversible).
+# * remove, the full-seat decommission (T-5859, T-5091 U3, GF2): plan_remove in
+#   harness-manager.py, the inverse of plan_install's bring-up, SEAT HALF ONLY (a
+#   root_half: managed seat hands its root half to host-substrate's per-seat retire; T-5873). Quarantine by
+#   same-filesystem rename into the seat's own home, never delete. UNTESTED-LIVE: ops run
+#   only through the SIMULATED HarnessDecommissionSim. Its four kinds are component-local
+#   (harness.decommission class, seat privilege; Recovery D15 (T-5859) with conditions
+#   (v)-(z)), listed under privilege.seat. Gate decommission, declared verbatim from
+#   ORG-080 §2 (:206); every seat's decommission needs an operator:<ref> anchor (Recovery (v)).
+# * configure restore_from, the FORWARD restore of a decommissioned seat (T-5874): desired
+#   restore_from <stamp> (explicit, never latest) reads the U3 quarantine manifest and renames each
+#   item back (source absent, digest equal), re-enables units to their recorded pre-state and marks
+#   the manifest restored last. ORG-080: a SATISFIED run is absorbing, so this is a forward plan, not
+#   a rollback. UNTESTED-LIVE: ops run only through the SIMULATED HarnessRestoreSim. Its three kinds
+#   are component-local (harness.restore class, seat privilege; Recovery D15 (T-5874) APPROVE with
+#   C1 no duplicate identity, C2 re-verify at execute), listed under privilege.seat. Gate
+#   seat-restore (operator class, reversible; every restore needs an operator:<ref> anchor).
+#   T-6565 composes managed-seat restores with host-substrate's system-scope
+#   ``configure seat_scope=seat-<account>`` first. That narrow root leg restores
+#   account.ensure locked:false and the managed fragment's desired linger:true;
+#   this seat leg still requires a reachable user bus before it will plan.
+# * update, the dark per-seat launch-spec relaunch (T-6568): a first SATISFIED run
+#   emits only the PersonaInstaller U1 pre-activation prefix and one exact-digest
+#   checkpoint; an operator-gated second run emits only harness.runtime-relaunch.
+#   That op is handoff -> operator-restart marker write+read-back (fail closed) ->
+#   kill and NEVER launches. The self-kill ends that executor run. A later
+#   forward-fix run reads runtime.json and emits only transition-commit after the
+#   incoming launch digest, readiness, and unchanged source runtime are proved.
+#   Scheduled invocations stage only and never retry a relaunch.
+#
+# STILL DEFERRED in GF2 (T-5091), declared absent so the engine refuses them
+# (leg-not-declared): repair, the root half of remove (T-5873), the root
+# privilege list, the necessary external interactions and the other §2 gates.
+#
+# The authority-transfer, supervisor-cutover and decommission gates are independent-agent class
+# as in ORG-080 §2. Grant consumption is deferred in the engine (seam gap S2), so
+# applying a real swap, cutover or decommission refuses (grant-required) before any
+# mutation: all three land dark.
+component:
+  id: harness-manager
+  steward: orchestrator
+  version: 1
+  planner_kind: python
+  contract_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  handlers_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  planner_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  depends_on: [host-substrate, mailbox, credential-broker]
+  scopes: [system, seat]
+  desired_schema:
+    harness: {enum: [claude, codex]}
+    source_revision: {}
+    supervisor: {enum: [consume, bespoke]}
+    stamp: {}
+    urgent_env: {enum: ["0", "1"]}
+    break_glass: {enum: ["0", "1"]}
+    run_state: {enum: [running, paused]}
+    keep: {}
+    anchor: {}
+    restore_from: {}
+    update_trigger: {enum: [operator, scheduled]}
+  invariant_list_id: org.pantheon.persona-stack/v1
+  invariant_list_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  privilege:
+    seat: [harness.transition-stage, harness.receiver-handoff, harness.runtime-replace, harness.runtime-relaunch, harness.transition-commit,
+           atomic-write, claude-mcp-server-registration, codex-standing-instructions-install, codex-telegram-mcp-check,
+           codex-telegram-source-check, daemon-reload, direct-fire, mailbox-probe, mailbox-writable-root-check, mkdir,
+           seat-claude-settings-env, seat-claude-workspace-trust, seat-codex-hook-config, seat-periodic-daemon-reload, seat-periodic-timer-enable,
+           seat-periodic-timer-observe, seat-periodic-unit-install, seat-runtime-residue-quarantine, seat-service-decommission,
+           seat-service-enable-observe, stale-unit-failure-reset, timer-enable, timer-observe, unit-fire, user-unit-install,
+           harness.supervisor-file, harness.supervisor-unit, harness.companion-unit, harness.control-plane-teardown,
+           harness.consume-retire, harness.supervisor-commit,
+           harness.run-state-manifest, harness.run-state-seat-state, harness.run-state-unit, harness.run-state-drain,
+           harness.run-state-reset-failed, harness.run-state-commit,
+           harness.decommission-record, harness.decommission-unit, harness.decommission-move,
+           harness.decommission-commit,
+           harness.restore-move, harness.restore-unit, harness.restore-commit]
+  legs:
+    install: plan_install
+    configure: plan_configure
+    update: plan_update
+    remove: plan_remove
+    verify:
+      invariant_list_ref: org.pantheon.persona-stack/v1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  gates:
+    - id: authority-transfer
+      irreversible: true
+      rollback: receiver-restore
+      approval:
+        class: independent-agent
+        grant_source: action-broker-approval-registry
+        binds: [actor, performer, target, operation, plan_digest, scope, policy_revision, expiry]
+    - id: supervisor-cutover
+      irreversible: true
+      rollback: supervisor-restore
+      approval:
+        class: independent-agent
+        grant_source: action-broker-approval-registry
+        binds: [actor, performer, target, operation, plan_digest, scope, policy_revision, expiry]
+    - id: decommission
+      irreversible: true
+      approval:
+        class: independent-agent
+        grant_source: action-broker-approval-registry
+        binds: [actor, performer, target, operation, plan_digest, scope, policy_revision, expiry]
+    - id: seat-run-state
+      irreversible: false
+      rollback: run-state-restore
+      approval:
+        class: operator
+    - id: seat-restore
+      irreversible: false
+      rollback: restore-quarantine
+      approval:
+        class: operator
+    - id: launch-update
+      irreversible: false
+      rollback: launch-update-forward-fix
+      approval:
+        class: operator
+  receipts:
+    schema: pantheon-receipt/v1
+  emitter:
+    bus: session
+    interface: org.pantheon.PersonaController1
+    invariant_list_ref: org.pantheon.persona-stack/v1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    reports:
+      states: [ready, degraded, unhealthy, not_configured, suppressed]
+    collector_attachment: required

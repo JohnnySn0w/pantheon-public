@@ -1,0 +1,144 @@
+# germination-engine component contract (ORG-080 §2 / A-5; T-5106, tranches T1: install --bootstrap, T2: configure, T3: self-health, T4: update, T5: remove).
+#
+# The engine's own install leg. Root ops are exactly the four engine-owned kinds
+# (op_registry.ENGINE_KINDS): bootstrap_root only, never seat, never broker_runtime, never
+# broker-admitted (ORG-082 gate 32a: they enter the registry digest of both contexts and stay
+# out of the daemon's dispatch projection). The planner (germination-engine.py) is data-only;
+# the handler (germination-engine_handlers.py) serves the kinds over the SIMULATED backend and
+# refuses to bind to any other. Nothing here actuates a live host (ORG-080 A-5 dark condition).
+#
+# install runs only as `germinate {plan,apply} install --bootstrap --system germination-engine`
+# in the operator context against the simulated backend (engine/bootstrap.py, the dark C3
+# exemption). remove is T5 (below) and is NOT exempt: a cold host refuses it postboot-unmet.
+#
+# update (T4; simulated backend only, the live path is T-6376): plan_update(source_rev_from, source_rev_to)
+# converges the engine's OWN footprint to a declared framework revision (the planner's REVISIONS table:
+# postboot unit bytes + state-schema version). It is two state-driven plans, never mixed. STAGE: one seat
+# atomic-write of the candidate unit under the engine staging root (privilege.seat below; owner is the
+# component label germination-engine; the only non-root op, so a scheduled run may stage). CUTOVER: one
+# root engine.config-record.write on the subject revision:record (the same kind as configure, a new subject),
+# behind the OPERATOR-class gate engine-update-cutover (answered by --accept-gates, never minted by the
+# engine). The invocation-context table refuses every root op under `scheduled`, so a scheduled run can only
+# stage. The cutover handler re-checks the staged bytes' sha256 at preflight and execute (root never trusts
+# seat-written bytes) and refuses while ANY component holds a claim or has a rollback_incomplete run (D-Y).
+# The engine never moves a git checkout. desired_schema update_trigger (operator | scheduled) tells the
+# planner that the run is unattended (honor-system; the context table is the structural backstop):
+# scheduled plans the stage only, and update_policy manual refuses it.
+#
+# remove (T5; simulated backend only, the live path is T-6376): plan_remove retires the engine's footprint
+# behind the INDEPENDENT-AGENT-class gate `decommission` (declared verbatim from ORG-080 §2, as in
+# harness-manager). --accept-gates can never answer it; only a matching pre-issued grant consumed through the
+# engine grant seam does (no consumer wired: grant-required). The first planned op carries the gate. The plan
+# is the four engine-owned kinds with a `state: retired` desired value, reverse of install order: the revision
+# record, the config record, each gates subtree, the gates tree, each lock leaf, the lock dir, and LAST the
+# postboot marker. The engine plans NO unit op (host-substrate owns unit install; its remove retires
+# germinate-postboot.service) and never touches its own run-state subtree, which stays as the audit TOMBSTONE.
+# The engine is removed LAST: the plan refuses while any other component holds a claim, any unfenced
+# rollback_incomplete exists (the engine's own included: there is NO takeover; the T-5875 takeover is not
+# reused), a store cannot be read, or any other component's LATEST run (per run-state tuple component/scope/
+# instance, ordered by the store-minted monotonic ULID run_id (the run dir name; ORG-080 §4);
+# never by a record-body field such as created_at; Recovery D15 condition 2026-11-10) is not a SATISFIED remove. A
+# component with no run records does not block. That is the softer reading of the tranche-plan "any run
+# record" wording (Orchestrator ruling 2026-11-10, P1 / D10): the literal reading could never pass on a real host.
+# A ROLLED_BACK latest run blocks deliberately (conservative; a follow-on candidate).
+# Pinned residuals (the engine pins both through the engine; documented and tested manual recovery (same-boot + reboot) — T-6466; simulated-tier binding discharged by Recovery sign-off 2026-11-10): (1) Recovery's binding residual: rollback of
+# a HALTED pre-marker bootstrap run is postboot-unmet (T1, unchanged). (2) NEW, E5: a kill after the marker
+# unlink and before its record write leaves a claimed run that cannot be rolled back or reconciled
+# (postboot-unmet), because the retired marker makes C3 unmet.
+# BINDING PRE-LIVE CONDITION (Recovery D15 2026-11-10):
+# both residuals are covered by it: no live engine remove or update until a
+# ratified recovery path exists, or at minimum a documented and tested manual recovery, for both.
+# DISCHARGE: simulated-tier binding discharged by T-6466 (Recovery sign-off 2026-11-10); live remove/update still gated on T-6376.
+# Live gaps for T-6376: the unit ordering hazard
+# (a still-enabled germinate-postboot.service re-writes the marker at the next boot unless host-substrate's
+# remove runs first) and the staged-candidate residue under /var/lib/germinate/engine/staging/ (left in place).
+#
+# repair (T-6466; simulated tier only, operator context): plan_repair re-converges the engine's own footprint from
+# the observation alone (it never trusts a verify result). It re-lays the lock dir and missing lock leaves and the gates
+# tree; on a configured engine it also re-lays the add-only gate subtrees and the config record, keeping the OBSERVED
+# update_policy. It never plans the postboot marker, the revision record or a `state: retired` op, and carries no gate.
+# It is NOT covered by the C3 exemption (a cold host refuses it postboot-unmet; --bootstrap is refused for it), a marker
+# that is stale for this boot refuses, and root ops are refused in a scheduled context. A malformed config record, or
+# gate subtrees with no config record (run configure), refuse. GE-11 stays degraded after a repair-only recovery.
+# GE-1..GE-11 content is untouched; GE-12 received Recovery D15 FINAL APPROVE on T-6437 at 8cbe4615b.
+#
+# Manual recovery of the two pinned residuals (T-6466; simulated tier): run the read-only precheck
+# (tools/germinate/engine/recovery_precheck.py), write the postboot marker for the CURRENT boot, then roll the run back
+# (R1) or reconcile it (E5); for R1 remove a leftover marker and re-run install --bootstrap. The boot-aware marker rule in
+# the handlers' can_rollback (Recovery D15 2026-11-10) keeps it convergent across a reboot. Tested at every halt and kill point,
+# same boot and after a reboot, in tools/germinate/components/tests/test_germination_engine_recovery.py. The runbook is the
+# orchestrator's (sop/remediation/germination-engine-residual-recovery.md); Recovery signed off the simulated-tier
+# discharge 2026-11-10 (see DISCHARGE above); the live path stays gated on T-6376.
+#
+# Health leg (simulated tier; T-5106 T3 + T-6385 dark emitter, with live collector attachment
+# and alert delivery still gated by T-6376/T-3296, ORG-081 D-11 a/c): legs.verify is bound to the CURRENT invariant list
+# org.pantheon.germination-engine/v1 (GE-1..GE-12; germination-engine.invariants.yaml). GE-1..GE-11
+# received Recovery D15 FINAL APPROVE 2026-11-10 at b093af8a2a; GE-12 received FINAL APPROVE
+# 2026-11-22 at 0000000000000000000000000000000000000000 (T-6437).
+# germination-engine_handlers.VERIFY
+# evaluates it over the SIMULATED observation of the engine handler alone: marker, locks, gates tree,
+# gate subtrees and the config record, for internal coherence (it reads no registry or roster), plus the
+# engine's own run records, op-registry digests and the real run-state tree modes (GE-8..GE-12). The
+# engine never reaches a host for it. The dark emitter declaration below is consumed by the
+# data-derived collector path (T-6096); host publication remains outside this tranche.
+#
+# configure (T2) is a plain operator-context leg: it is NOT covered by the C3 exemption (a cold
+# host refuses it postboot-unmet), it never plans engine.postboot-marker.write and never touches
+# the marker. It re-converges the lock leaves (so a component added after bootstrap is
+# admissible), lays one gates subtree per registered scope (`system`, then `seat-<uid>` per
+# instance.yaml role, add-only: a leaf is never deleted) and writes the engine config record
+# (update_policy, instance id, and digests of the roster and the component set). The planner
+# reads instance.yaml at its checkout root as planner input; that read sits inside the C5
+# visibility root and is covered by the existing A-8.8 / T-6376 dependency, not new here.
+# desired_schema declares the one operator-settable value, update_policy (auto | manual,
+# default auto). Rollback of a halted bootstrap run keeps C3 (T-5106 Recovery residual; unchanged).
+component:
+  id: germination-engine
+  steward: orchestrator
+  version: 1
+  planner_kind: python
+  contract_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  handlers_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  planner_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  depends_on: []
+  scopes: [system]
+  invariant_list_id: org.pantheon.germination-engine/v1
+  invariant_list_digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  privilege:
+    bootstrap_root: [engine.component-locks.ensure, engine.gates-tree.ensure, engine.postboot-marker.write, engine.config-record.write]
+    seat: [atomic-write]
+  desired_schema:
+    update_policy: {enum: [auto, manual], default: auto}
+    update_trigger: {enum: [operator, scheduled], default: operator}
+  legs:
+    install: plan_install
+    configure: plan_configure
+    update: plan_update(source_rev_from, source_rev_to)
+    remove: plan_remove
+    repair: plan_repair
+    verify:
+      invariant_list_ref: org.pantheon.germination-engine/v1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  gates:
+    - id: engine-update-cutover
+      irreversible: false
+      approval:
+        class: operator
+    - id: decommission
+      irreversible: true
+      approval:
+        class: independent-agent
+        grant_source: action-broker-approval-registry
+        binds: [actor, performer, target, operation, plan_digest, scope, policy_revision, expiry]
+  receipts:
+    schema: pantheon-receipt/v1
+  # Dark Health1 exporter declaration (T-6385 / ORG-081 D-11 a,c).  The
+  # engine's simulated provider is read-only; host installation and bus
+  # publication remain gated by T-6376/T-3296 and are not enabled here.
+  emitter:
+    bus: system
+    interface: org.pantheon.Health1
+    invariant_list_ref: org.pantheon.germination-engine/v1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    endpoints:
+      - component_id: germination-engine
+        bus_name: org.pantheon.GerminationEngine1
+        object_path: /org/pantheon/GerminationEngine1/Health

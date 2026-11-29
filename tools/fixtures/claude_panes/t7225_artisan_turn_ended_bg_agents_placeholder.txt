@@ -1,0 +1,20 @@
+  delta.
+
+✻ Crunched for 3h 34m 34s · done 10:02 · 23 shells still running
+
+● Agent "PO: 28-branch backlog train" is waiting on its own background work · 3h
+38m 32s
+
+● The PO is still waiting on its reviewers. Nothing for me to do yet.
+
+✻ Brewed for 1s · done 10:11 · 23 shells still running
+
+                                        ✔ Update installed · Restart to update
+────────────────────────────────────────────────────────────
+❯ [Pasted text #11 +4 lines]
+────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on · 23 shells
+  ● main
+  ◯ reviewer                   Running walkback … 1h 21m 14s · ↓ 103.7k tokens
+  ◯ project-orchestrator (+9)  Recording T-6533 … 3h 57m 38s · ↓ 299.6k tokens
+  ◯ reviewer                   Waiting on instal…     22m 25s · ↓ 80.4k tokens

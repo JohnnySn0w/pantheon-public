@@ -1,0 +1,16 @@
+T-5806 disposable Codex pane fixtures
+captured_utc: 2026-11-11T07:30:56Z
+codex_version: codex-cli 0.147.0
+terminal_size: 200x50
+private_tmux_socket: t5806-consultant-20261111T073056Z-31313 (killed after capture)
+scratch_cwd: /tmp/t5806-codex-cwd.Vh8I13 (removed after capture)
+model_prompt_submitted: false
+
+Files:
+- onboarding_trust_escaped.txt / onboarding_trust_plain.txt: initial trust prompt before dismissal.
+- empty_escaped.txt / empty_plain.txt: idle empty composer; placeholder text is TUI styling, not entered text.
+- draft_escaped.txt / draft_plain.txt: one-line unsent draft.
+- draft_multiline_escaped.txt / draft_multiline_plain.txt: two-line unsent draft inserted by bracketed paste.
+- codex_empty_explain_codebase_escaped_2026-11-15_derived.txt: DERIVED (T-6643, not a capture): codex_empty_escaped with only the dim placeholder text swapped to "Explain this codebase"; the original specimen is unreadable from the capturing account.
+
+The live codex-session pane and Telegram poller were not touched.

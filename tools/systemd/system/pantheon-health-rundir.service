@@ -1,0 +1,26 @@
+# pantheon-health-rundir.service -- owner of /run/pantheon-health (T-5831 decision, built by T-5844).
+#
+# Replaces the hand-installed /etc/tmpfiles.d/pantheon-health.conf lines for this directory
+# (repo source pantheon-health.tmpfiles.conf: `d /run/pantheon-health 2750 agent-recovery
+# pantheon-health` + `a+ ... user:kino:r-x,default:user:kino:r--`). Ordered Before=
+# systemd-user-sessions.service so the directory exists before any user manager (the
+# writers and readers are USER units and cannot order against a system unit) starts; they
+# use ConditionPathIsDirectory= instead. RuntimeDirectoryPreserve=yes keeps the directory
+# across an owner stop/restart until reboot. The explicit default:mask::r-- pins the live default
+# mask: setfacl -m would otherwise recompute it to r-x and getfacl would differ from the tmpfiles result.
+[Unit]
+Description=Owner of /run/pantheon-health (T-5831)
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=agent-recovery
+Group=pantheon-health
+RuntimeDirectory=pantheon-health
+RuntimeDirectoryMode=2750
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/setfacl -m user:kino:r-x,default:user:kino:r--,default:mask::r-- /run/pantheon-health
+
+[Install]
+WantedBy=multi-user.target

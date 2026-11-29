@@ -1,0 +1,22 @@
+# recovery-seat-rundir.service -- owner of /run/recovery-seat-health (T-5831 decision, built by T-5844).
+#
+# Replaces the hand-installed tmpfiles line `d /run/recovery-seat-health 2750 codex-fallback
+# pantheon-health` (no ACL). Same shape and ordering rationale as pantheon-health-rundir.service.
+# RuntimeDirectory= creates the directory owned by User:Group; ExecStart is a no-op because
+# a oneshot unit needs one.
+[Unit]
+Description=Owner of /run/recovery-seat-health (T-5831)
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=codex-fallback
+Group=pantheon-health
+RuntimeDirectory=recovery-seat-health
+RuntimeDirectoryMode=2750
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/true
+
+[Install]
+WantedBy=multi-user.target

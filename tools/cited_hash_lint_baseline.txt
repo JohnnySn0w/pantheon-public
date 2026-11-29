@@ -1,0 +1,33 @@
+# cited_hash_lint baseline — failing citations accepted as standing.
+#
+# Two failing classes land here, both judged against origin's own snapshot
+# (never the running clone's objects): LANDED_CLAIM_MISSING (a resolve /
+# await-merge / note line says a sha landed, 'merged at' / 'merge sha' /
+# '#NNNN -> sha', and origin has no such commit) and UNREACHABLE (on origin
+# only via a tag or off-head ref). Info-only MISSING tokens are never listed.
+# They are listed here because the surfaces carrying them are append-only:
+# T-2347 audited the original set and REFUSED to rewrite transition logs to
+# make a lint go green, and that refusal stands. The T-6034 re-baseline rows
+# are claims whose sha is on none of the snapshotted origins (pantheon-config,
+# echo-prismatic); claims about UNVERIFIABLE repos (pantheon-pwa,
+# pantheon-bridge, revenue-project) are skipped only when the repo name
+# immediately qualifies them, so they are not listed. Without
+# this file the weekly sweep pages URGENT on the same unchanging number
+# forever (T-2237(a) classifies unit-failure as urgent), which teaches the
+# reader to skip urgent pages.
+#
+# A row does NOT declare a citation correct. It records that the citation
+# is wrong and unfixable in place, and removes it from the EXIT CODE only —
+# every row still prints in full on every run.
+#
+# DO NOT add rows to silence a NEW finding. A new failing hash means a
+# citation was written without re-reading the landed sha after the push;
+# fix the citation. Since the T-2360 stamper fix these should be rare, and
+# rarity is the whole signal this file protects.
+#
+# Keyed on (token, path): an exemption names the exact citation it excuses,
+# so the same bad hash cited somewhere new still reports, and a moved file
+# loses its exemption and re-reports.
+#
+# format: <token> <path>
+

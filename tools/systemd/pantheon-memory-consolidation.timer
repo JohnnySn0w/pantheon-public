@@ -1,0 +1,11 @@
+[Unit]
+Description=Pantheon monthly memory-consolidation dispatch — first day at 11:00 UTC
+Documentation=file:///home/%u/pantheon-config/tools/systemd/README.md
+
+[Timer]
+OnCalendar=*-*-01 11:00:00 UTC
+Persistent=true
+Unit=pantheon-memory-consolidation.service
+
+[Install]
+WantedBy=timers.target

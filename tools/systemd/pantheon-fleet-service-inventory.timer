@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily fleet service inventory (T-7003)
+
+[Timer]
+OnCalendar=*-*-* 10:15:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+Unit=pantheon-fleet-service-inventory.service
+
+[Install]
+WantedBy=timers.target

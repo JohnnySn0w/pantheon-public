@@ -1,0 +1,41 @@
+[Unit]
+Description=Echo demo app dedicated update origin (T-6019)
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+# Deliberately no OnFailure: a long-running Restart service would turn repeated crashes into alert spam.
+
+[Service]
+Type=simple
+DynamicUser=yes
+ExecStart=/usr/bin/python3 /usr/local/libexec/pantheon-echo-updates/echo_updates_server.py --bind 127.0.0.1 --port 8457 --directory /var/lib/pantheon/echo-updates
+Restart=on-failure
+RestartSec=5
+RestartSteps=4
+RestartMaxDelaySec=60
+TimeoutStopSec=15
+
+# The transient identity needs only read access to the world-readable publish artifacts.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadOnlyPaths=/var/lib/pantheon/echo-updates
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallArchitectures=native
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
